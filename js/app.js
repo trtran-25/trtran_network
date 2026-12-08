@@ -2,7 +2,7 @@
   'use strict';
   window.NetEng = window.NetEng || {};
 
-  var Auth, CloudConfig, State, UETData, AcademicCatalog, Phases, AllLessons, AllLabs, Cheatsheet, Glossary;
+  var Auth, CloudConfig, State, CcnaData, AcademicCatalog, Phases, AllLessons, AllLabs, Cheatsheet, Glossary;
   var SIDEBAR_STORAGE_KEY = 'uet_neteng_sidebar_collapsed';
 
   var COURSE_MODULES = [
@@ -15,7 +15,9 @@
   var viewState = {
     labDifficultyFilter: 'Tất cả',
     labStatusFilter: 'Tất cả',
-    uetTab: 'overview',
+    ccnaDomainFilter: 'all',
+    activeCcnaId: 'ccna-01',
+    ccnaQuizSelection: {},
     cheatCategory: 'Tất cả',
     cheatQuery: '',
     lessonTab: 'theory',
@@ -188,10 +190,10 @@
         '<div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">Điều hướng nhanh</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
           '<a href="#/dashboard" class="badge">Khóa học</a>' +
-          '<a href="#/uet-cn8" class="badge">Lộ trình CN8</a>' +
+          '<a href="#/ccna" class="badge">Chứng chỉ CCNA</a>' +
           '<a href="#/tools/subnet" class="badge">Subnet</a>' +
           '<a href="#/tools/ios-cli" class="badge">IOS CLI</a>' +
-          '<a href="#/sources" class="badge">Thư viện ĐH</a>' +
+          '<a href="#/sources" class="badge">Thư viện giáo trình</a>' +
         '</div>' +
       '</div>';
 
@@ -712,10 +714,10 @@
             '<span class="uni-pill">Stanford CS144</span>' +
             '<span class="uni-pill">MIT 6.033</span>' +
             '<span class="uni-pill">UMass Kurose-Ross</span>' +
-            '<span class="uni-pill">UET-VNU CN8 QH-2025</span>' +
+            '<span class="uni-pill">Cisco CCNA 200-301</span>' +
           '</div>' +
           '<h1>Khóa học Network Engineer Từ Con Số 0 đến Thực Chiến</h1>' +
-          '<p>' + (isGuest ? 'Chào bạn mới! Toàn bộ kiến thức viết lại thật dễ hiểu kèm mô phỏng từng bước, trích dẫn giáo trình Đại học Mỹ & 13 bài Lab Cisco Packet Tracer.' : 'Chào mừng trở lại, ' + escapeHtml(user.displayName) + ' (' + escapeHtml(user.cohort) + '). Hãy tiếp tục hành trình chinh phục Network Engineer!') + '</p>' +
+          '<p>' + (isGuest ? 'Chào bạn mới! Toàn bộ kiến thức viết lại thật dễ hiểu kèm mô phỏng từng bước, trích dẫn giáo trình Đại học Mỹ & 13 bài Lab Cisco Packet Tracer.' : 'Chào mừng trở lại, ' + escapeHtml(user.displayName) + '. Hãy tiếp tục hành trình chinh phục Network Engineer & chứng chỉ CCNA!') + '</p>' +
           '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
             '<a href="' + escapeHtml(resumeHref) + '" class="btn btn-primary">' + escapeHtml(resumeLabel) + ' →</a>' +
             '<a href="#/lab/lab-00" class="btn btn-secondary">Cài đặt Packet Tracer (Lab 0)</a>' +
@@ -746,12 +748,12 @@
 
       modulesHtml +
 
-      '<div class="section-header"><h2 class="section-title">Công cụ hỗ trợ học tập &amp; Định hướng Đại học</h2></div>' +
+      '<div class="section-header"><h2 class="section-title">Chứng chỉ CCNA &amp; Công cụ Thực hành</h2></div>' +
       '<div class="grid-2">' +
-        '<a href="#/uet-cn8" class="card card-compact" style="text-decoration:none;color:inherit;">' +
-          '<span class="badge badge-blue">UET-VNU QH-2025</span>' +
-          '<h3 style="margin:8px 0 4px;font-size:16px;">Lộ trình CN8 (135 TC) &amp; Chọn 36 TC Tự chọn</h3>' +
-          '<p style="margin:0;font-size:13.4px;color:var(--text-secondary);">Bảng kế hoạch 8 học kỳ từ HK1–HK8 và Bộ tư vấn chọn môn tự chọn CN8 phù hợp làm Kỹ sư Mạng / Cloud.</p>' +
+        '<a href="#/ccna" class="card card-compact" style="text-decoration:none;color:inherit;">' +
+          '<span class="badge badge-blue">Cisco CCNA 200-301</span>' +
+          '<h3 style="margin:8px 0 4px;font-size:16px;">Luyện thi Chứng chỉ CCNA qua Video YouTube &amp; Bài tập</h3>' +
+          '<p style="margin:0;font-size:13.4px;color:var(--text-secondary);">Học cùng Jeremy\'s IT Lab &amp; NetworkChuck kèm tóm tắt lý thuyết trọng tâm, bài tập CLI và trắc nghiệm chuẩn đề thi.</p>' +
         '</a>' +
         '<a href="#/tools/subnet" class="card card-compact" style="text-decoration:none;color:inherit;">' +
           '<span class="badge">Tương tác trực quan</span>' +
@@ -962,7 +964,10 @@
           '</div>' +
           '<h1 class="doc-title">' + escapeHtml(lesson.title) + '</h1>' +
           '<p class="doc-subtitle">' + escapeHtml(lesson.subtitle) + '</p>' +
-          '<div class="doc-uet-link">Tham chiếu: ' + escapeHtml(lesson.uetLink) + '</div>' +
+          (function () {
+            var cleanRef = String(lesson.uetLink || '').replace(/\s*\|\s*[^|]*UET[^|]*/gi, '').replace(/\s*\(CN8[^)]*\)/gi, '').trim();
+            return cleanRef ? '<div class="doc-uet-link">Tham chiếu: ' + escapeHtml(cleanRef) + '</div>' : '';
+          })() +
         '</header>' +
 
         '<div class="tabs-bar">' +
@@ -1322,139 +1327,244 @@
     }).join('');
 
     main.innerHTML = (
-      '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">Thư viện Giáo trình Đại học Mở &amp; Chuẩn Kỹ thuật Quốc tế</h1></div>' +
+      '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">Thư viện giáo trình</h1></div>' +
       '<div class="beginner-bridge" style="margin-top:0;margin-bottom:20px;">' + escapeHtml(cat.intro) + '</div>' +
       '<div class="grid-2">' + cards + '</div>'
     );
   }
 
   // ============================================================================
-  // View 5: UET-VNU CN8 (QH-2025) 135-Credit Roadmap & Elective Advisor
+  // View 5: Cisco CCNA 200-301 Video Hub, Theory Synthesis & Exercises (#/ccna)
   // ============================================================================
-  function renderUETPage(main) {
-    var st = State.get();
-    var meta = UETData.meta;
-    var plan = st.uetElectivePlan || { foundation: [], core: [], supplementary: [], trackPreset: 'core-infra' };
-
-    var tabsHtml = (
-      '<div style="margin-bottom:14px;">' +
-        '<div style="font-size:12.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">' + escapeHtml(meta.university + ' • ' + meta.cohort) + '</div>' +
-        '<h1 class="doc-title" style="margin:0;">Lộ Trình Ngành ' + escapeHtml(meta.majorName) + ' (' + meta.admissionCode + ') → Network Engineer</h1>' +
-      '</div>' +
-      '<div class="tabs-bar">' +
-        '<button class="tab-btn' + (viewState.uetTab === 'overview' ? ' active' : '') + '" data-uettab="overview">1. Chiến lược CN8 &amp; 135 TC</button>' +
-        '<button class="tab-btn' + (viewState.uetTab === 'semesters' ? ' active' : '') + '" data-uettab="semesters">2. Tiến trình 8 Học kỳ (HK1 → HK8)</button>' +
-        '<button class="tab-btn' + (viewState.uetTab === 'electives' ? ' active' : '') + '" data-uettab="electives">3. Bộ Tư Vấn Chọn Môn Tự Chọn (36 TC)</button>' +
-      '</div>'
-    );
-
-    var bodyHtml = '';
-    if (viewState.uetTab === 'overview') {
-      var structRows = meta.structure.map(function (s) {
-        return '<tr><td><strong>' + escapeHtml(s.block) + '</strong></td><td><span class="badge">' + s.credits + ' TC</span></td><td>' + escapeHtml(s.detail) + '</td></tr>';
-      }).join('');
-      bodyHtml = (
-        '<div class="analogy-box" style="margin-top:0;"><h4>' + escapeHtml(UETData.strategySummary.title) + '</h4>' +
-          UETData.strategySummary.points.map(function (pt) { return '<div style="margin-top:10px;color:var(--text-secondary);"><strong>' + escapeHtml(pt.heading) + ':</strong> ' + escapeHtml(pt.text) + '</div>'; }).join('') +
-        '</div>' +
-        '<div class="card">' +
-          '<h3 style="margin-top:0;font-size:17px;">Cấu trúc chính thức Khung Đào tạo CN8 (Mã ngành ' + meta.majorCode + ' — ' + meta.totalCredits + ' tín chỉ)</h3>' +
-          '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Khối kiến thức</th><th>Số TC</th><th>Chi tiết các học phần (Khóa QH-2025)</th></tr></thead><tbody>' + structRows + '</tbody></table></div>' +
-          '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">' +
-            '<button class="btn btn-primary" data-jump-uet="electives">Mở Bộ Tư Vấn Chọn 36 TC Tự Chọn →</button>' +
-            '<button class="btn btn-secondary" data-jump-uet="semesters">Xem Lộ trình Từng Học kỳ (HK1–HK8)</button>' +
-          '</div>' +
-        '</div>'
-      );
-    } else if (viewState.uetTab === 'semesters') {
-      bodyHtml = UETData.semesters.map(function (sem) {
-        var coursesHtml = sem.courses.map(function (c) {
-          var checked = Boolean(st.uetCompletedCourses[c.code]);
-          return (
-            '<div class="elective-card ' + (checked ? 'selected' : '') + '" style="margin-bottom:8px;padding:12px;" data-uet-course="' + escapeHtml(c.code) + '">' +
-              '<input type="checkbox" class="step-checkbox" style="margin-top:3px;"' + (checked ? ' checked' : '') + '>' +
-              '<div style="flex:1;">' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><code>' + escapeHtml(c.code) + '</code><strong>' + escapeHtml(c.name) + '</strong><span class="badge">' + c.credits + ' TC</span><span class="badge">' + escapeHtml(c.type) + '</span></div>' +
-                '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">' + escapeHtml(c.relevance) + '</div>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-        return '<div class="card" style="margin-bottom:16px;"><h3 style="margin:0 0 4px;font-size:17px;">' + escapeHtml(sem.name) + '</h3><p style="margin:0 0 10px;color:var(--text-secondary);font-size:14px;"><strong>Trọng tâm kỳ:</strong> ' + escapeHtml(sem.focus) + '</p><div class="key-takeaway" style="margin:0 0 12px;"><strong>Mục tiêu song hành cùng App:</strong> ' + escapeHtml(sem.appGoal) + '</div>' + coursesHtml + '</div>';
-      }).join('');
-    } else {
-      var fCred = (plan.foundation || []).length * 3;
-      var cCred = (plan.core || []).length * 3;
-      var sCred = (plan.supplementary || []).length * 3;
-      var presetsHtml = UETData.presets.map(function (pr) {
-        var isCur = plan.trackPreset === pr.id;
-        return (
-          '<div class="card card-compact" style="border:' + (isCur ? '1.5px solid var(--accent)' : '1px solid var(--border-color)') + ';">' +
-            '<span class="badge ' + (isCur ? 'badge-blue' : '') + '">' + escapeHtml(pr.badge) + '</span>' +
-            '<h4 style="margin:8px 0 6px;">' + escapeHtml(pr.name) + '</h4>' +
-            '<p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">' + escapeHtml(pr.description) + '</p>' +
-            '<button class="btn btn-sm ' + (isCur ? 'btn-primary' : 'btn-secondary') + ' apply-preset-btn" data-preset="' + pr.id + '">' + (isCur ? '✓ Đang áp dụng lộ trình này' : 'Áp dụng lộ trình này') + '</button>' +
-          '</div>'
-        );
-      }).join('');
-      var renderBucket = function (bucketKey, bucketData) {
-        var chosenList = plan[bucketKey] || [];
-        var cards = bucketData.courses.map(function (c) {
-          var isSel = chosenList.indexOf(c.code) !== -1;
-          var starCls = c.stars >= 5 ? 'badge-green' : (c.stars >= 4 ? 'badge-blue' : '');
-          return (
-            '<div class="elective-card ' + (isSel ? 'selected' : '') + '" data-bucket="' + bucketKey + '" data-code="' + escapeHtml(c.code) + '">' +
-              '<input type="checkbox" class="step-checkbox" style="margin-top:3px;"' + (isSel ? ' checked' : '') + '>' +
-              '<div style="flex:1;">' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><code>' + escapeHtml(c.code) + '</code><strong>' + escapeHtml(c.name) + '</strong><span class="badge">' + c.credits + ' TC • ' + escapeHtml(c.semester) + '</span><span class="badge ' + starCls + '">' + escapeHtml(c.tag) + '</span></div>' +
-                '<div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">Tiên quyết: ' + escapeHtml(c.prereq) + '</div>' +
-                '<div style="font-size:13.5px;color:var(--text-secondary);margin-top:5px;">' + escapeHtml(c.reason) + '</div>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-        return '<div class="card" style="margin-bottom:18px;"><h3 style="margin-top:0;font-size:17px;">' + escapeHtml(bucketData.title) + '</h3><div style="display:flex;flex-direction:column;gap:8px;">' + cards + '</div></div>';
-      };
-      bodyHtml = (
-        '<div class="credit-sticky-bar"><div style="font-weight:600;font-size:13.8px;">Bộ đếm Tín chỉ Tự chọn đã chọn:</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-          '<span class="badge ' + (fCred === 3 ? 'badge-green' : '') + '">Cơ sở (II.1.2): ' + fCred + ' / 3 TC</span>' +
-          '<span class="badge ' + (cCred === 30 ? 'badge-green' : (cCred > 30 ? 'badge-red' : '')) + '">Cốt lõi (II.2.2): ' + cCred + ' / 30 TC</span>' +
-          '<span class="badge ' + (sCred === 3 ? 'badge-green' : '') + '">Bổ trợ (III): ' + sCred + ' / 3 TC</span>' +
-        '</div></div>' +
-        '<div class="section-header" style="margin-top:0;"><h3 class="section-title">Chọn nhanh 1 trong 3 Định hướng Tự chọn Tối ưu</h3></div>' +
-        '<div class="grid-3" style="margin-bottom:20px;">' + presetsHtml + '</div>' +
-        renderBucket('foundation', UETData.electiveBuckets.foundation) +
-        renderBucket('core', UETData.electiveBuckets.core) +
-        renderBucket('supplementary', UETData.electiveBuckets.supplementary)
-      );
+  function renderCcnaPage(main, lessonId) {
+    var data = CcnaData || { examMeta: { domains: [] }, lessons: [] };
+    var allCcna = data.lessons || [];
+    if (allCcna.length === 0) {
+      main.innerHTML = '<div class="card">Chưa có dữ liệu CCNA.</div>';
+      return;
     }
 
-    main.innerHTML = tabsHtml + bodyHtml;
-    main.querySelectorAll('[data-uettab]').forEach(function (btn) { btn.addEventListener('click', function () { viewState.uetTab = btn.getAttribute('data-uettab'); renderUETPage(main); }); });
-    main.querySelectorAll('[data-jump-uet]').forEach(function (btn) { btn.addEventListener('click', function () { viewState.uetTab = btn.getAttribute('data-jump-uet'); renderUETPage(main); }); });
-    main.querySelectorAll('[data-uet-course]').forEach(function (card) {
-      card.addEventListener('click', function () {
-        var keepY = window.scrollY;
-        State.toggleUETCourseDone(card.getAttribute('data-uet-course'));
-        renderUETPage(main);
-        window.scrollTo(0, keepY);
-      });
+    if (lessonId) {
+      var foundById = allCcna.find(function (l) { return l.id === lessonId; });
+      if (foundById) viewState.activeCcnaId = foundById.id;
+    }
+
+    var filtered = allCcna.filter(function (l) {
+      return viewState.ccnaDomainFilter === 'all' || l.domainId === viewState.ccnaDomainFilter;
     });
-    main.querySelectorAll('.apply-preset-btn').forEach(function (btn) {
+    if (filtered.length === 0) filtered = allCcna;
+
+    var cur = filtered.find(function (l) { return l.id === viewState.activeCcnaId; }) || filtered[0];
+    viewState.activeCcnaId = cur.id;
+
+    var st = State.get();
+    var doneCount = allCcna.filter(function (l) { return Boolean(st.completedCcna && st.completedCcna[l.id]); }).length;
+    var pct = Math.round((doneCount / allCcna.length) * 100);
+    var isCurDone = State.isCcnaDone(cur.id);
+    var savedQuiz = (st.ccnaQuizScores && st.ccnaQuizScores[cur.id]) || null;
+
+    var curIdx = filtered.findIndex(function (l) { return l.id === cur.id; });
+    var prevCcna = curIdx > 0 ? filtered[curIdx - 1] : null;
+    var nextCcna = curIdx !== -1 && curIdx < filtered.length - 1 ? filtered[curIdx + 1] : null;
+
+    var domainCardsHtml = (
+      '<button type="button" class="ccna-domain-card' + (viewState.ccnaDomainFilter === 'all' ? ' active' : '') + '" data-ccnadom="all">' +
+        '<div style="font-size:11.5px;font-weight:700;color:var(--accent);">Tất cả (' + allCcna.length + ' bài)</div>' +
+        '<div style="font-weight:700;font-size:13.8px;margin-top:2px;">Toàn bộ 6 Domain CCNA</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Lộ trình đầy đủ chuẩn 200-301</div>' +
+      '</button>' +
+      data.examMeta.domains.map(function (dom) {
+        return (
+          '<button type="button" class="ccna-domain-card' + (viewState.ccnaDomainFilter === dom.id ? ' active' : '') + '" data-ccnadom="' + dom.id + '">' +
+            '<div style="font-size:11.5px;font-weight:700;color:var(--accent);">Trọng số thi: ' + escapeHtml(dom.weight) + '</div>' +
+            '<div style="font-weight:700;font-size:13.5px;margin-top:2px;">' + escapeHtml(dom.name) + '</div>' +
+            '<div style="font-size:11.8px;color:var(--text-muted);margin-top:2px;">' + escapeHtml(dom.vi) + '</div>' +
+          '</button>'
+        );
+      }).join('')
+    );
+
+    var lessonPillsHtml = filtered.map(function (l) {
+      var done = Boolean(st.completedCcna && st.completedCcna[l.id]);
+      return (
+        '<button type="button" class="ccna-lesson-pill' + (l.id === cur.id ? ' active' : '') + (done ? ' done' : '') + '" data-ccnaid="' + escapeHtml(l.id) + '">' +
+          '<span class="ccna-lesson-num">' + (done ? '✓' : l.order) + '</span>' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:11.2px;font-weight:600;color:var(--text-muted);">' + escapeHtml(l.creator) + ' • ' + escapeHtml(l.durationHint) + '</div>' +
+            '<div style="font-size:13.4px;font-weight:700;line-height:1.35;margin-top:2px;">' + escapeHtml(l.title) + '</div>' +
+          '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    var theoryHtml = cur.theoryBlocks.map(function (tb) {
+      return (
+        '<div class="card card-compact" style="margin-bottom:12px;">' +
+          '<h4 style="margin:0 0 8px;font-size:15.5px;color:var(--text-primary);">' + escapeHtml(tb.heading) + '</h4>' +
+          '<ul style="margin:0;padding-left:20px;color:var(--text-secondary);font-size:14.4px;">' +
+            tb.bullets.map(function (b) { return '<li style="margin-bottom:5px;">' + escapeHtml(b) + '</li>'; }).join('') +
+          '</ul>' +
+        '</div>'
+      );
+    }).join('');
+
+    var exercisesHtml = cur.exercises.map(function (ex, exIdx) {
+      return (
+        '<div class="ccna-exercise-item">' +
+          '<div style="font-weight:600;font-size:14.4px;color:var(--text-primary);">' + escapeHtml(ex.prompt) + '</div>' +
+          '<details>' +
+            '<summary>Xem hướng dẫn &amp; đáp án chi tiết (' + (exIdx + 1) + ')</summary>' +
+            '<div class="ccna-solution-box">' + escapeHtml(ex.solution) + '</div>' +
+          '</details>' +
+        '</div>'
+      );
+    }).join('');
+
+    var quizSel = viewState.ccnaQuizSelection[cur.id] || {};
+    var quizQuestionsHtml = cur.quiz.map(function (item, qIdx) {
+      var picked = quizSel[qIdx];
+      var submitted = quizSel._submitted === true;
+      var optsHtml = item.options.map(function (opt, oIdx) {
+        var cls = 'quiz-option';
+        if (submitted) {
+          if (oIdx === item.answer) cls += ' correct';
+          else if (picked === oIdx && oIdx !== item.answer) cls += ' wrong';
+        }
+        return '<label class="' + cls + '"><input type="radio" name="ccna-q-' + qIdx + '" value="' + oIdx + '"' + (picked === oIdx ? ' checked' : '') + '><span>' + escapeHtml(opt) + '</span></label>';
+      }).join('');
+      return (
+        '<div class="quiz-question">' +
+          '<div style="font-weight:700;margin-bottom:8px;font-size:14.6px;">Câu ' + (qIdx + 1) + ': ' + escapeHtml(item.q) + '</div>' +
+          optsHtml +
+          (submitted ? '<div class="quiz-explanation"><strong>Giải thích:</strong> ' + escapeHtml(item.explanation) + '</div>' : '') +
+        '</div>'
+      );
+    }).join('');
+
+    main.innerHTML = (
+      '<div class="section-header" style="margin-top:0;">' +
+        '<div>' +
+          '<span class="badge badge-blue" style="margin-bottom:6px;">Chứng chỉ Quốc tế Cisco ' + escapeHtml(data.examMeta.code) + '</span>' +
+          '<h1 class="doc-title" style="margin:0;">Học Chứng chỉ CCNA 200-301 qua Video YouTube &amp; Thực hành</h1>' +
+          '<div style="font-size:13.4px;color:var(--text-muted);margin-top:4px;">' + escapeHtml(data.examMeta.duration) + ' • ' + escapeHtml(data.examMeta.passingScore) + '</div>' +
+        '</div>' +
+        '<div style="min-width:210px;">' +
+          '<div style="font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">Tiến độ CCNA: ' + doneCount + '/' + allCcna.length + ' bài (' + pct + '%)</div>' +
+          '<div class="progress-track"><div class="progress-fill green" style="width:' + pct + '%;"></div></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="ccna-domain-grid">' + domainCardsHtml + '</div>' +
+      '<div class="ccna-lesson-strip">' + lessonPillsHtml + '</div>' +
+
+      '<article class="doc-container" style="max-width:920px;">' +
+        '<div class="doc-meta-top">' +
+          '<span class="badge badge-blue">' + escapeHtml(cur.domainLabel) + '</span>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<a href="https://www.youtube.com/watch?v=' + escapeHtml(cur.youtubeId) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Mở trên YouTube ' + ICONS.ext + '</a>' +
+            '<button type="button" id="toggle-ccna-done-btn" class="btn btn-sm ' + (isCurDone ? 'btn-success' : 'btn-primary') + '">' +
+              (isCurDone ? '✓ Đã hoàn thành (+40 XP)' : 'Đánh dấu đã học (+40 XP)') +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<h2 style="margin:4px 0 6px;font-size:21px;">Bài ' + cur.order + ': ' + escapeHtml(cur.title) + '</h2>' +
+        '<div style="font-size:13.4px;color:var(--text-muted);margin-bottom:6px;">Kênh YouTube: <strong>' + escapeHtml(cur.creator) + '</strong> — ' + escapeHtml(cur.videoTitle) + ' (' + escapeHtml(cur.durationHint) + ')</div>' +
+        '<p style="margin:0 0 10px;color:var(--text-secondary);font-size:14.6px;">' + escapeHtml(cur.summary) + '</p>' +
+
+        '<div class="yt-embed-wrap">' +
+          '<iframe src="https://www.youtube.com/embed/' + escapeHtml(cur.youtubeId) + '?rel=0" title="' + escapeHtml(cur.videoTitle) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>' +
+        '</div>' +
+
+        '<div class="section-header" style="margin-top:20px;"><h3 class="section-title">1. Tổng hợp Lý thuyết Trọng tâm CCNA</h3></div>' +
+        theoryHtml +
+        (cur.cliCommands && cur.cliCommands.length ? renderCLIBlock(cur.cliCommands, 'Câu lệnh Cisco IOS trọng tâm') : '') +
+        (cur.examTips && cur.examTips.length ? (
+          '<div class="objectives-box" style="margin-top:14px;">' +
+            '<h4>Mẹo &amp; Bẫy hay gặp trong đề thi CCNA 200-301</h4>' +
+            '<ul>' + cur.examTips.map(function (tip) { return '<li>' + escapeHtml(tip) + '</li>'; }).join('') + '</ul>' +
+          '</div>'
+        ) : '') +
+
+        '<div class="section-header" style="margin-top:22px;"><h3 class="section-title">2. Bài tập Thực hành &amp; Trắc nghiệm Kiểm tra</h3></div>' +
+        exercisesHtml +
+
+        '<div class="quiz-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+            '<h4 style="margin:0;font-size:16px;">Trắc nghiệm Ôn thi CCNA (' + cur.quiz.length + ' câu)</h4>' +
+            (savedQuiz ? '<span class="badge badge-green">Điểm cao nhất: ' + savedQuiz.bestScore + '/' + savedQuiz.total + '</span>' : '') +
+          '</div>' +
+          quizQuestionsHtml +
+          '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">' +
+            '<button type="button" id="ccna-grade-quiz-btn" class="btn btn-primary btn-sm">Chấm điểm Trắc nghiệm</button>' +
+            '<button type="button" id="ccna-reset-quiz-btn" class="btn btn-secondary btn-sm">Làm lại</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="player-action-bar">' +
+          (prevCcna ? '<button type="button" class="btn btn-secondary" data-ccnajump="' + escapeHtml(prevCcna.id) + '">← Bài trước: ' + escapeHtml(prevCcna.title) + '</button>' : '<span></span>') +
+          (nextCcna ? '<button type="button" class="btn btn-primary" data-ccnajump="' + escapeHtml(nextCcna.id) + '">Bài tiếp theo: ' + escapeHtml(nextCcna.title) + ' →</button>' : '<a href="#/tools/ios-cli" class="btn btn-primary">Luyện tập Cisco IOS Simulator →</a>') +
+        '</div>' +
+      '</article>'
+    );
+
+    bindCopyButtons(main);
+
+    main.querySelectorAll('[data-ccnadom]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var keepY = window.scrollY;
-        var pr = UETData.presets.find(function (p) { return p.id === btn.getAttribute('data-preset'); });
-        if (pr) { State.applyElectivePreset(pr); showToast('Đã áp dụng: ' + pr.name); renderUETPage(main); window.scrollTo(0, keepY); }
+        viewState.ccnaDomainFilter = btn.getAttribute('data-ccnadom');
+        renderCcnaPage(main);
       });
     });
-    main.querySelectorAll('[data-bucket]').forEach(function (card) {
-      card.addEventListener('click', function () {
-        var keepY = window.scrollY;
-        State.toggleElectiveChoice(card.getAttribute('data-bucket'), card.getAttribute('data-code'));
-        renderUETPage(main);
-        window.scrollTo(0, keepY);
+
+    main.querySelectorAll('[data-ccnaid], [data-ccnajump]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var nextId = btn.getAttribute('data-ccnaid') || btn.getAttribute('data-ccnajump');
+        viewState.activeCcnaId = nextId;
+        location.hash = '#/ccna/' + nextId;
       });
     });
+
+    var doneBtn = main.querySelector('#toggle-ccna-done-btn');
+    if (doneBtn) {
+      doneBtn.addEventListener('click', function () {
+        var nowDone = State.toggleCcnaDone(cur.id);
+        showToast(nowDone ? 'Đã hoàn thành bài CCNA (+40 XP)!' : 'Đã bỏ đánh dấu hoàn thành.');
+        renderCcnaPage(main, cur.id);
+      });
+    }
+
+    main.querySelectorAll('input[type="radio"][name^="ccna-q-"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (!viewState.ccnaQuizSelection[cur.id]) viewState.ccnaQuizSelection[cur.id] = {};
+        var qIndex = Number(radio.name.replace('ccna-q-', ''));
+        viewState.ccnaQuizSelection[cur.id][qIndex] = Number(radio.value);
+      });
+    });
+
+    var gradeBtn = main.querySelector('#ccna-grade-quiz-btn');
+    if (gradeBtn) {
+      gradeBtn.addEventListener('click', function () {
+        if (!viewState.ccnaQuizSelection[cur.id]) viewState.ccnaQuizSelection[cur.id] = {};
+        var sel = viewState.ccnaQuizSelection[cur.id];
+        var score = 0;
+        cur.quiz.forEach(function (q, qIdx) {
+          if (sel[qIdx] === q.answer) score += 1;
+        });
+        sel._submitted = true;
+        State.saveCcnaQuizScore(cur.id, score, cur.quiz.length);
+        showToast('Kết quả CCNA Quiz: ' + score + '/' + cur.quiz.length + ' câu đúng!');
+        renderCcnaPage(main, cur.id);
+      });
+    }
+
+    var resetQuizBtn = main.querySelector('#ccna-reset-quiz-btn');
+    if (resetQuizBtn) {
+      resetQuizBtn.addEventListener('click', function () {
+        viewState.ccnaQuizSelection[cur.id] = {};
+        renderCcnaPage(main, cur.id);
+      });
+    }
   }
 
   // ============================================================================
@@ -1573,7 +1683,7 @@
       }
       var results = [];
       AllLessons.forEach(function (l) {
-        if ((l.title + ' ' + l.subtitle + ' ' + l.uetLink).toLowerCase().indexOf(q) !== -1) {
+        if ((l.title + ' ' + l.subtitle).toLowerCase().indexOf(q) !== -1) {
           results.push({ type: 'Bài ' + l.order, title: l.title, sub: l.subtitle, hash: '#/lesson/' + l.id });
         }
       });
@@ -1582,17 +1692,15 @@
           results.push({ type: 'Lab ' + lab.order, title: lab.title, sub: lab.subtitle, hash: '#/lab/' + lab.id });
         }
       });
+      ((CcnaData && CcnaData.lessons) || []).forEach(function (cl) {
+        if ((cl.title + ' ' + cl.creator + ' ' + cl.summary + ' ' + cl.domainLabel).toLowerCase().indexOf(q) !== -1) {
+          results.push({ type: 'CCNA ' + cl.order, title: cl.title, sub: cl.creator + ' • ' + cl.domainLabel, hash: '#/ccna/' + cl.id });
+        }
+      });
       Cheatsheet.forEach(function (c) {
         if ((c.cmd + ' ' + c.desc).toLowerCase().indexOf(q) !== -1) {
           results.push({ type: 'Lệnh IOS', title: c.cmd, sub: c.desc, hash: '#/tools/cheatsheet' });
         }
-      });
-      ['foundation', 'core', 'supplementary'].forEach(function (bk) {
-        UETData.electiveBuckets[bk].courses.forEach(function (c) {
-          if ((c.code + ' ' + c.name + ' ' + c.reason).toLowerCase().indexOf(q) !== -1) {
-            results.push({ type: 'Môn UET', title: c.code + ' – ' + c.name, sub: c.tag, hash: '#/uet-cn8' });
-          }
-        });
       });
 
       var top = results.slice(0, 12);
@@ -1607,7 +1715,6 @@
       dropdown.querySelectorAll('.search-result-item').forEach(function (item) {
         item.addEventListener('click', function () {
           var target = item.getAttribute('data-href');
-          if (target === '#/uet-cn8') viewState.uetTab = 'electives';
           if (target === '#/tools/cheatsheet') viewState.cheatQuery = query;
           location.hash = target;
           dropdown.classList.remove('open');
@@ -1753,7 +1860,8 @@
     else if (section === 'labs') renderLabsCatalog(main);
     else if (section === 'lab') renderLabDetail(main, param);
     else if (section === 'sources') renderSourcesPage(main);
-    else if (section === 'uet-cn8') renderUETPage(main);
+    else if (section === 'ccna') renderCcnaPage(main, param);
+    else if (section === 'uet-cn8') { location.hash = '#/dashboard'; return; }
     else if (section === 'tools') renderToolsPage(main, param || 'subnet');
     else if (section === 'deploy') renderDeployPage(main);
     else renderDashboard(main);
@@ -1766,7 +1874,7 @@
     CloudConfig = window.NetEng.CloudConfig;
     Auth = window.NetEng.Auth;
     State = window.NetEng.State;
-    UETData = window.NetEng.UETData;
+    CcnaData = window.NetEng.CcnaData;
     AcademicCatalog = window.NetEng.AcademicCatalog;
     Phases = [window.NetEng.Phase1, window.NetEng.Phase2, window.NetEng.Phase3, window.NetEng.Phase4].filter(Boolean);
     AllLessons = [];

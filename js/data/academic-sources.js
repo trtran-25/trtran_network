@@ -38,7 +38,7 @@
         author: 'GS. Jim Kurose (UMass Amherst) & GS. Keith Ross (NYU)',
         license: 'Miễn phí toàn bộ Companion Site & Wireshark Labs',
         url: 'https://gaia.cs.umass.edu/kurose_ross/',
-        uetNote: 'Giáo trình chuẩn mà môn UET.CN2042 (Mạng máy tính) tại ĐH Công nghệ – ĐHQGHN dùng làm khung tham chiếu chính. Mạnh về công thức 4 độ trễ, TCP, DHCP/DNS và 802.11.',
+        uetNote: 'Giáo trình Top-Down kinh điển dùng làm khung tham chiếu ở nhiều đại học trên thế giới. Mạnh về công thức 4 độ trễ, TCP, DHCP/DNS và Wi-Fi 802.11.',
         usedIn: ['Phase 1 (Bài 1.1)', 'Phase 3 (Bài 3.1–3.4)', 'Phase 4 (Bài 4.2)']
       },
       {

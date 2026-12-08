@@ -4,9 +4,15 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
 ### Added
-- Chuẩn hóa cấu trúc dự án mã nguồn mở (`LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, PR/Issue templates) và thiết lập nhánh `develop` song song với `main`.
-- Thêm workflow CI tự động (`.github/workflows/ci.yml`) kiểm tra cú pháp JavaScript, ngoặc CSS, đường dẫn tài nguyên và DOM IDs trên mỗi push / Pull Request.
+- Thêm mục **Chứng chỉ CCNA (`#/ccna`)** với 10 video YouTube nhúng từ **Jeremy's IT Lab** và **NetworkChuck**, phủ đủ 6 Domain của kỳ thi **Cisco CCNA 200-301**.
+- Dưới mỗi video bổ sung **Tổng hợp lý thuyết trọng tâm CCNA**, khối lệnh **Cisco IOS**, **mẹo & bẫy phòng thi**, **bài tập thực hành có lời giải** và **trắc nghiệm chấm điểm** lưu vào tiến độ người dùng (`+40 XP` / `+25 XP`).
+
+### Changed
+- Tinh gọn header góc trái chỉ hiển thị **`trtran NetEngineer`**, đổi tên mục thư viện thành **Thư viện giáo trình**.
+- Gỡ bỏ lộ trình học phần đại học riêng khỏi ứng dụng web (đã xuất bản PDF độc lập `Lo-trinh-UET-CN8-QH2025.pdf`), đồng thời cập nhật `README.md`.
 
 ## [1.0.0] - 2026-12-09
 

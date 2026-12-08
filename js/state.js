@@ -14,18 +14,10 @@
       quizScores: {},
       labSteps: {},
       completedLabs: {},
+      completedCcna: {},
+      ccnaQuizScores: {},
       iosChallenges: {},
       subnetSolvedCount: 0,
-      uetCompletedCourses: {},
-      uetElectivePlan: {
-        trackPreset: 'core-infra',
-        foundation: ['UET.CE2021'],
-        core: [
-          'UET.CS3145', 'UET.CE2020', 'UET.CS3153', 'UET.CS3140', 'UET.IT3292',
-          'UET.IS3281', 'UET.CS3147', 'UET.IT3291', 'UET.IT3290', 'UET.CS3146'
-        ],
-        supplementary: ['UET.CN3124']
-      },
       notes: {},
       studyDays: []
     };
@@ -58,9 +50,6 @@
         }
       }
     });
-    if (incoming.uetElectivePlan && typeof incoming.uetElectivePlan === 'object') {
-      out.uetElectivePlan = Object.assign({}, base.uetElectivePlan, incoming.uetElectivePlan);
-    }
     return out;
   }
 
@@ -100,8 +89,8 @@
       if (!other || typeof other !== 'object') return state;
       Object.assign(state.completedLessons, other.completedLessons || {});
       Object.assign(state.completedLabs, other.completedLabs || {});
+      Object.assign(state.completedCcna, other.completedCcna || {});
       Object.assign(state.iosChallenges, other.iosChallenges || {});
-      Object.assign(state.uetCompletedCourses, other.uetCompletedCourses || {});
 
       if (other.labSteps) {
         Object.keys(other.labSteps).forEach(function (labId) {
@@ -117,6 +106,15 @@
           }
         });
       }
+      if (other.ccnaQuizScores) {
+        Object.keys(other.ccnaQuizScores).forEach(function (cid) {
+          var curC = state.ccnaQuizScores[cid];
+          var incC = other.ccnaQuizScores[cid];
+          if (!curC || (incC && (incC.bestScore || 0) > (curC.bestScore || 0))) {
+            state.ccnaQuizScores[cid] = incC;
+          }
+        });
+      }
       state.subnetSolvedCount = Math.max(state.subnetSolvedCount || 0, other.subnetSolvedCount || 0);
       if (other.notes) {
         Object.keys(other.notes).forEach(function (nid) {
@@ -129,9 +127,6 @@
         var daySet = {};
         (state.studyDays || []).concat(other.studyDays).forEach(function (d) { daySet[d] = true; });
         state.studyDays = Object.keys(daySet).sort().slice(-365);
-      }
-      if (other.uetElectivePlan && (!state.uetElectivePlan || state.uetElectivePlan.trackPreset === 'core-infra')) {
-        state.uetElectivePlan = Object.assign({}, state.uetElectivePlan, other.uetElectivePlan);
       }
       this.save(true);
       return state;
@@ -284,45 +279,33 @@
       this.save();
     },
 
-    toggleUETCourseDone: function (code) {
-      if (state.uetCompletedCourses[code]) {
-        delete state.uetCompletedCourses[code];
+    isCcnaDone: function (ccnaId) {
+      return Boolean(state.completedCcna && state.completedCcna[ccnaId]);
+    },
+
+    toggleCcnaDone: function (ccnaId) {
+      if (!state.completedCcna) state.completedCcna = {};
+      if (state.completedCcna[ccnaId]) {
+        delete state.completedCcna[ccnaId];
       } else {
-        state.uetCompletedCourses[code] = true;
+        state.completedCcna[ccnaId] = { completedAt: new Date().toISOString() };
         this.recordStudyToday();
       }
       this.save();
+      return this.isCcnaDone(ccnaId);
     },
 
-    toggleElectiveChoice: function (bucket, code) {
-      if (!state.uetElectivePlan[bucket]) state.uetElectivePlan[bucket] = [];
-      var list = state.uetElectivePlan[bucket];
-      var idx = list.indexOf(code);
-      if (bucket === 'foundation' || bucket === 'supplementary') {
-        if (idx !== -1) {
-          list.splice(idx, 1);
-        } else {
-          state.uetElectivePlan[bucket] = [code];
-        }
-      } else {
-        if (idx !== -1) {
-          list.splice(idx, 1);
-        } else {
-          list.push(code);
-        }
-      }
-      state.uetElectivePlan.trackPreset = 'custom';
-      this.save();
-    },
-
-    applyElectivePreset: function (presetObj) {
-      if (!presetObj) return;
-      state.uetElectivePlan = {
-        trackPreset: presetObj.id,
-        foundation: presetObj.foundation.slice(),
-        core: presetObj.core.slice(),
-        supplementary: presetObj.supplementary.slice()
+    saveCcnaQuizScore: function (ccnaId, score, total) {
+      if (!state.ccnaQuizScores) state.ccnaQuizScores = {};
+      var prev = state.ccnaQuizScores[ccnaId];
+      var best = prev ? Math.max(prev.bestScore || 0, score) : score;
+      state.ccnaQuizScores[ccnaId] = {
+        score: score,
+        total: total,
+        bestScore: best,
+        updatedAt: new Date().toISOString()
       };
+      this.recordStudyToday();
       this.save();
     },
 
@@ -338,8 +321,13 @@
     getStats: function (totalLessons, totalLabs) {
       var lessonsDone = Object.keys(state.completedLessons || {}).length;
       var labsDone = Object.keys(state.completedLabs || {}).length;
+      var ccnaDone = Object.keys(state.completedCcna || {}).length;
       var quizzesPassed = Object.keys(state.quizScores || {}).filter(function (k) {
         var q = state.quizScores[k];
+        return q && q.total > 0 && (q.bestScore / q.total) >= 0.6;
+      }).length;
+      var ccnaQuizzesPassed = Object.keys(state.ccnaQuizScores || {}).filter(function (k) {
+        var q = state.ccnaQuizScores[k];
         return q && q.total > 0 && (q.bestScore / q.total) >= 0.6;
       }).length;
       var iosDone = Object.keys(state.iosChallenges || {}).length;
@@ -348,16 +336,18 @@
       var xp =
         lessonsDone * 100 +
         labsDone * 150 +
+        ccnaDone * 40 +
         quizzesPassed * 50 +
+        ccnaQuizzesPassed * 25 +
         iosDone * 80 +
         subnetCount * 20;
 
       var ranks = [
-        { min: 0, title: 'Tân binh Cắm Cáp (QH-2025)', next: 500 },
+        { min: 0, title: 'Tân binh Cắm Cáp', next: 500 },
         { min: 500, title: 'Học việc Switch & VLAN', next: 1200 },
         { min: 1200, title: 'Kỹ thuật viên Định tuyến OSPF', next: 2200 },
         { min: 2200, title: 'Chuyên gia Packet Tracer', next: 3200 },
-        { min: 3200, title: 'Kỹ sư Hạ tầng & NetDevOps UET', next: null }
+        { min: 3200, title: 'Kỹ sư Hạ tầng & CCNA Pro', next: null }
       ];
 
       var rank = ranks[0];
@@ -375,6 +365,7 @@
       return {
         lessonsDone: lessonsDone,
         labsDone: labsDone,
+        ccnaDone: ccnaDone,
         totalLessons: totalLessons || 16,
         totalLabs: totalLabs || 13,
         overallPercent: overallPercent,
@@ -382,6 +373,7 @@
         rankTitle: rank.title,
         nextRankXp: rank.next,
         quizzesPassed: quizzesPassed,
+        ccnaQuizzesPassed: ccnaQuizzesPassed,
         iosDone: iosDone,
         subnetCount: subnetCount,
         streak: this.getStreak()
@@ -394,7 +386,7 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'uet-neteng-progress-' + activeUserId + '-' + todayStr() + '.json';
+      a.download = 'trtran-netengineer-progress-' + activeUserId + '-' + todayStr() + '.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

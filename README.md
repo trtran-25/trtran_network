@@ -12,24 +12,28 @@
 > - **Staging Preview (thử nghiệm):** **[https://develop.trtran.pages.dev](https://develop.trtran.pages.dev)** *(tự động deploy từ nhánh `develop`)*
 > - **Repository chính thức:** [https://github.com/trtran-25/trtran_network](https://github.com/trtran-25/trtran_network)
 
-**trtran NetEngineer** là nền tảng học **Network Engineer từ con số 0 đến thực chiến**, tổng hợp và Việt hóa trực tiếp từ giáo trình đại học mở (UC Berkeley CS168, Stanford CS144, MIT 6.033, UMass Kurose-Ross) & đặc tả chuẩn IETF RFC / IEEE 802, kết hợp **16 bài học tương tác**, **13 bài Lab Cisco Packet Tracer**, **công cụ tính Subnet / mô phỏng Cisco IOS CLI** ngay trên trình duyệt và **lộ trình 135 tín chỉ ngành Khoa học máy tính (`CN8`, `QH-2025`) UET-VNU**.
+**trtran NetEngineer** là nền tảng học **Network Engineer từ con số 0 đến thực chiến** & luyện thi **Cisco CCNA 200-301**, tổng hợp từ giáo trình đại học mở hàng đầu (UC Berkeley CS168, Stanford CS144, MIT 6.033, UMass Kurose-Ross) và đặc tả chuẩn quốc tế IETF RFC / IEEE 802, kết hợp **16 bài học tương tác**, **13 bài Lab Cisco Packet Tracer**, **khu vực học Chứng chỉ CCNA qua video YouTube nổi tiếng** cùng **công cụ Subnetting / Cisco IOS CLI Simulator** ngay trên trình duyệt.
 
 ---
 
 ## Điểm nổi bật
 
-- **Học lý thuyết kết hợp mô phỏng trực quan:** 16 bài giảng chuyên sâu có thuật ngữ bấm-để-xem, sơ đồ Walkthrough 4 bước, minh họa cấu trúc gói tin từng Byte/Bit, câu hỏi trắc nghiệm kiểm tra kiến thức và ghi chú cá nhân cho từng bài.
+- **Luyện thi Chứng chỉ Cisco CCNA 200-301 (`#/ccna`):**
+  - Nhúng trực tiếp **10 bài giảng YouTube nổi tiếng** từ **Jeremy's IT Lab** và **NetworkChuck**, phủ đủ **6 Domain chuẩn đề thi CCNA 200-301** (Network Fundamentals, Network Access, IP Connectivity, IP Services, Security Fundamentals, Automation & Programmability).
+  - Dưới mỗi video tích hợp sẵn **Tổng hợp lý thuyết trọng tâm**, **lệnh Cisco IOS mẫu**, **mẹo phòng thi CCNA**, **2 bài tập thực hành có lời giải chi tiết** và **trắc nghiệm chấm điểm ngay**.
+- **Học lý thuyết kết hợp mô phỏng trực quan:** 16 bài giảng chuyên sâu có thuật ngữ bấm-để-xem, sơ đồ Walkthrough 4 bước, minh họa cấu trúc gói tin từng Byte/Bit, câu hỏi trắc nghiệm và ghi chú cá nhân cho từng bài.
 - **13 bài Lab Cisco Packet Tracer từng bước:** Hướng dẫn từ cài đặt môi trường (`Lab 00`), bấm cáp, cấu hình Switch/VLAN/Trunk/STP đến OSPF, NAT, ACL và xử lý sự cố mạng thực tế.
 - **Công cụ thực hành tích hợp sẵn:**
   - **Subnetting & VLSM Trainer:** Tính bước nhảy IPv4, phân tích bit Net/Host 32-bit trực quan và chia mạng con VLSM theo phòng ban.
   - **Cisco IOS CLI Simulator:** Luyện gõ lệnh chuyển mode (`>`, `#`, `(config)#`), cấu hình interface, VLAN, routing ngay trên trình duyệt.
   - **Bảng tra cứu lệnh & Từ điển A–Z:** Lọc nhanh câu lệnh Cisco IOS / Linux và thuật ngữ mạng cốt lõi.
-- **Tối ưu đa thiết bị & Font SF Pro:** Hỗ trợ Light / Dark mode, sử dụng hệ font **SF Pro Display / SF Pro Text** (fallback **Inter** & **JetBrains Mono**), thanh điều hướng đáy kiểu iOS (`mobile-bottom-nav`), bảng trượt ngang và form chống tự zoom trên iPhone Safari.
+- **Thư viện giáo trình (`#/sources`):** Tổng hợp link đọc miễn phí từ UC Berkeley, Stanford, MIT, UMass, UCLouvain và đặc tả IETF RFC / IEEE 802.
+- **Tối ưu đa thiết bị & Font SF Pro:** Hỗ trợ Light / Dark mode, dùng hệ font **SF Pro Display / SF Pro Text** (fallback **Inter** & **JetBrains Mono**), thanh điều hướng đáy iOS (`mobile-bottom-nav`), bảng trượt ngang và form chống tự zoom trên iPhone Safari.
 - **Lưu tiến trình theo tài khoản:** Hỗ trợ chế độ Khách trên máy hoặc đăng ký / đăng nhập tài khoản qua **Supabase Auth** kèm đồng bộ tiến độ (`public.user_progress` với Row-Level Security).
 
 ---
 
-## Nội dung 4 Module đào tạo
+## Nội dung 4 Module nền tảng & Lab Packet Tracer
 
 | Module | Chủ đề chính | Thời lượng |
 | :--- | :--- | :--- |
@@ -50,14 +54,25 @@
 │   └── workflows/
 │       └── ci.yml                    # CI tự động kiểm tra JS, CSS, assets & DOM IDs
 ├── css/
-│   └── styles.css                    # Design system (Light/Dark, SF Pro Display/Text, responsive mobile)
+│   └── styles.css                    # Design system (Light/Dark, SF Pro Display/Text, CCNA & mobile UI)
 ├── js/
-│   ├── app.js                        # Router hash (#/...), Lesson/Lab player, Quiz, Search & Auth modal
+│   ├── app.js                        # Router hash (#/...), Lesson/Lab player, CCNA Hub, Quiz & Auth modal
 │   ├── auth.js                       # Quản lý phiên đăng nhập, Supabase Auth & đồng bộ tiến trình
 │   ├── cloud-config.js               # Cấu hình kết nối Supabase (URL, Publishable Key, schema RLS)
-│   ├── state.js                      # Quản lý trạng thái tiến độ học, XP, rank & xuất/nhập JSON
-│   ├── data/                         # Nội dung Module 1–4, 13 Lab PT, lộ trình CN8, RFC & CLI cheatsheet
-│   └── tools/                        # Subnetting/VLSM Trainer & Cisco IOS CLI Simulator
+│   ├── state.js                      # Quản lý trạng thái tiến độ học, CCNA XP, rank & xuất/nhập JSON
+│   ├── data/
+│   │   ├── ccna-200-301.js           # Dữ liệu 10 bài video YouTube CCNA, lý thuyết trọng tâm, bài tập & quiz
+│   │   ├── phase1-foundations.js     # Nội dung Module 1
+│   │   ├── phase2-switching.js       # Nội dung Module 2
+│   │   ├── phase3-routing.js         # Nội dung Module 3
+│   │   ├── phase4-security-modern.js # Nội dung Module 4
+│   │   ├── packet-tracer-labs-1.js   # Lab 00 – Lab 06 (Cisco Packet Tracer)
+│   │   ├── packet-tracer-labs-2.js   # Lab 07 – Lab 12 (Cisco Packet Tracer)
+│   │   ├── academic-sources.js       # Thư viện giáo trình & IETF RFC gốc
+│   │   └── cli-cheatsheet.js         # Bảng tra cứu lệnh & từ điển thuật ngữ
+│   └── tools/
+│       ├── subnet-trainer.js         # Công cụ tính IPv4 Subnetting & VLSM
+│       └── ios-sandbox.js            # Trình giả lập Cisco IOS CLI
 ├── index.html                        # Entry point, SEO/OpenGraph & App Shell + Mobile Bottom Nav
 ├── CHANGELOG.md                      # Lịch sử phiên bản theo chuẩn Keep a Changelog
 ├── CONTRIBUTING.md                   # Quy trình nhánh Git & hướng dẫn đóng góp
@@ -67,34 +82,22 @@
 
 ---
 
-## Quy trình Git & Đóng góp
+## Quy trình Git & Chạy cục bộ
 
-Dự án tổ chức theo mô hình 2 nhánh chính:
+Dự án sử dụng kiến trúc **Zero-Build** (thuần HTML/CSS/JS, không cần bundler) với mô hình 2 nhánh chính:
 
-- `main`: bản Production luôn ổn định tại [trtran.pages.dev](https://trtran.pages.dev).
-- `develop`: nhánh thử nghiệm tổng hợp tại [develop.trtran.pages.dev](https://develop.trtran.pages.dev).
-- Mọi tính năng mới (`feat/...`) hoặc sửa lỗi (`fix/...`) đều mở Pull Request vào `develop` và phải vượt qua CI check (`.github/workflows/ci.yml`).
+- `main`: bản Production luôn ổn định tại **[https://trtran.pages.dev](https://trtran.pages.dev)**.
+- `develop`: nhánh thử nghiệm tổng hợp tại **[https://develop.trtran.pages.dev](https://develop.trtran.pages.dev)**.
+- Để chạy offline trên máy: clone repo và mở trực tiếp `index.html` (hoặc `start-app.bat` trên Windows).
 
-Xem chi tiết tại [CONTRIBUTING.md](./CONTRIBUTING.md), theo dõi thay đổi tại [CHANGELOG.md](./CHANGELOG.md) và điều khoản sử dụng tại [LICENSE](./LICENSE).
-
----
-
-## Chạy cục bộ & Triển khai
-
-Ứng dụng được xây dựng theo kiến trúc **Zero-Build** (thuần HTML/CSS/JS, không cần Node.js hay bundler):
-
-- **Xem bản trực tuyến:** Mở **[https://trtran.pages.dev](https://trtran.pages.dev)** (tự động build & cập nhật qua **Cloudflare Pages** mỗi khi push code lên nhánh `main`).
-- **Chạy offline trên máy:**
-  ```bash
-  git clone https://github.com/trtran-25/trtran_network.git
-  cd trtran_network
-  ```
-  Sau đó mở trực tiếp `index.html` trên trình duyệt (hoặc chạy `start-app.bat` trên Windows).
+Xem chi tiết quy trình đóng góp tại [CONTRIBUTING.md](./CONTRIBUTING.md), lịch sử thay đổi tại [CHANGELOG.md](./CHANGELOG.md) và giấy phép tại [LICENSE](./LICENSE).
 
 ---
 
-## Nguồn học liệu tham chiếu
+## Nguồn học liệu & Giảng viên tham chiếu
 
+- **Jeremy's IT Lab** — *Free CCNA 200-301 Complete Course* (YouTube)
+- **NetworkChuck** — *FREE CCNA 200-301 & You SUCK at Subnetting* (YouTube)
 - **UC Berkeley CS168** — *Introduction to the Internet*
 - **Stanford CS144** — *Introduction to Computer Networking*
 - **MIT 6.033** — *Computer System Engineering*

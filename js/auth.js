@@ -15,7 +15,7 @@
     displayName: 'Khách (Chưa đăng nhập)',
     identifier: 'guest',
     email: '',
-    cohort: 'QH-2025 • CN8',
+    cohort: 'CCNA 200-301 Track',
     avatarColor: '#64748b',
     accessToken: '',
     refreshToken: '',
@@ -282,7 +282,7 @@
       var identifier = String((opts && opts.identifier) || '').trim();
       var normId = identifier.toLowerCase();
       var password = String((opts && opts.password) || '');
-      var cohort = String((opts && opts.cohort) || 'QH-2025 • CN8').trim();
+      var cohort = String((opts && opts.cohort) || 'CCNA 200-301 Track').trim();
       var colorIdx = normId ? (normId.charCodeAt(0) % AVATAR_COLORS.length) : 0;
       var avatarColor = (opts && opts.avatarColor) || AVATAR_COLORS[colorIdx];
       var mergeGuest = opts && opts.mergeGuestProgress !== false;
@@ -439,7 +439,7 @@
             displayName: meta.display_name || normId.split('@')[0],
             identifier: normId,
             email: normId,
-            cohort: meta.cohort || 'QH-2025 • CN8',
+            cohort: meta.cohort || 'CCNA 200-301 Track',
             avatarColor: meta.avatar_color || '#0284c7',
             accessToken: accessToken,
             refreshToken: refreshToken,
@@ -474,7 +474,7 @@
         displayName: account.displayName,
         identifier: account.identifier,
         email: looksLikeEmail(account.normId) ? account.normId : '',
-        cohort: account.cohort || 'QH-2025 • CN8',
+        cohort: account.cohort || 'CCNA 200-301 Track',
         avatarColor: account.avatarColor || '#0284c7',
         accessToken: '',
         refreshToken: '',
@@ -566,8 +566,8 @@
           id: targetUid,
           identifier: prof.identifier || normId,
           normId: normId,
-          displayName: prof.displayName || 'Sinh viên UET',
-          cohort: prof.cohort || 'QH-2025 • CN8',
+          displayName: prof.displayName || 'Học viên Network',
+          cohort: prof.cohort || 'CCNA 200-301 Track',
           avatarColor: prof.avatarColor || '#0284c7',
           salt: salt,
           passwordHash: sha256(salt + ':123456'),
@@ -579,9 +579,9 @@
       saveSession({
         userId: targetUid,
         mode: targetUid === 'guest' ? 'guest' : 'local',
-        displayName: prof.displayName || 'Sinh viên UET',
+        displayName: prof.displayName || 'Học viên Network',
         identifier: prof.identifier || targetUid,
-        cohort: prof.cohort || 'QH-2025 • CN8',
+        cohort: prof.cohort || 'CCNA 200-301 Track',
         avatarColor: prof.avatarColor || '#0284c7',
         syncStatus: 'local',
         lastSyncAt: new Date().toISOString()

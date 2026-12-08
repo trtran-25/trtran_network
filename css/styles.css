@@ -2076,6 +2076,137 @@ body.in-course-player .menu-toggle {
 }
 
 /* ============================================================================
+   CCNA 200-301 YouTube Learning Hub & Embedded Video Player
+   ============================================================================ */
+
+.ccna-domain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.ccna-domain-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.ccna-domain-card:hover {
+  border-color: var(--accent);
+}
+
+.ccna-domain-card.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.ccna-lesson-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.ccna-lesson-pill {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.ccna-lesson-pill:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.ccna-lesson-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ccna-lesson-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ccna-lesson-pill.done .ccna-lesson-num {
+  background: var(--success-soft);
+  border-color: rgba(14, 122, 62, 0.35);
+  color: var(--success);
+}
+
+.yt-embed-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b0e14;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  margin: 14px 0 18px;
+}
+
+.yt-embed-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.ccna-exercise-item {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: var(--bg-surface);
+}
+
+.ccna-exercise-item details {
+  margin-top: 8px;
+}
+
+.ccna-exercise-item summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.ccna-solution-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--success);
+  font-size: 13.8px;
+  color: var(--text-secondary);
+  line-height: 1.62;
+}
+
+/* ============================================================================
    iOS-Style Mobile Bottom Tab Bar & Responsive Breakpoints
    ============================================================================ */
 
