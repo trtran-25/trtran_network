@@ -103,7 +103,9 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestPost(context) {
-  const apiKey = context.env?.GEMINI_API_KEY;
+  const apiKey = typeof context.env?.GEMINI_API_KEY === 'string'
+    ? context.env.GEMINI_API_KEY.trim()
+    : '';
   if (!apiKey) {
     return jsonResponse(
       {
@@ -162,8 +164,17 @@ export async function onRequestPost(context) {
 
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
-        lastError = `${model}: HTTP ${res.status}`;
-        cascadeTried.push({ model, status: res.status });
+        let upstreamMsg = errText.slice(0, 260);
+        try {
+          const parsedErr = JSON.parse(errText);
+          if (parsedErr?.error?.message) {
+            upstreamMsg = String(parsedErr.error.message).slice(0, 260);
+          }
+        } catch {
+          // keep raw snippet
+        }
+        lastError = `${model}: HTTP ${res.status} (${upstreamMsg})`;
+        cascadeTried.push({ model, status: res.status, reason: upstreamMsg });
 
         // Key / Auth error -> stop cascade immediately
         if (res.status === 401 || res.status === 403) {
