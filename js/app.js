@@ -752,8 +752,8 @@
       '<div class="grid-2">' +
         '<a href="#/ccna" class="card card-compact" style="text-decoration:none;color:inherit;">' +
           '<span class="badge badge-blue">Cisco CCNA 200-301</span>' +
-          '<h3 style="margin:8px 0 4px;font-size:16px;">Luyện thi Chứng chỉ CCNA qua Video YouTube &amp; Bài tập</h3>' +
-          '<p style="margin:0;font-size:13.4px;color:var(--text-secondary);">Học cùng Jeremy\'s IT Lab &amp; NetworkChuck kèm tóm tắt lý thuyết trọng tâm, bài tập CLI và trắc nghiệm chuẩn đề thi.</p>' +
+          '<h3 style="margin:8px 0 4px;font-size:16px;">Luyện thi CCNA qua 13 Video Jeremy\'s IT Lab (Day 1 → 61)</h3>' +
+          '<p style="margin:0;font-size:13.4px;color:var(--text-secondary);">Học nối tiếp 1 lộ trình thống nhất từ thiết bị, OSI, Static Route, Subnetting, VLAN, STP, OSPF tới Automation kèm lý thuyết &amp; bài tập.</p>' +
         '</a>' +
         '<a href="#/tools/subnet" class="card card-compact" style="text-decoration:none;color:inherit;">' +
           '<span class="badge">Tương tác trực quan</span>' +
@@ -1390,7 +1390,7 @@
         '<button type="button" class="ccna-lesson-pill' + (l.id === cur.id ? ' active' : '') + (done ? ' done' : '') + '" data-ccnaid="' + escapeHtml(l.id) + '">' +
           '<span class="ccna-lesson-num">' + (done ? '✓' : l.order) + '</span>' +
           '<div style="min-width:0;flex:1;">' +
-            '<div style="font-size:11.2px;font-weight:600;color:var(--text-muted);">' + escapeHtml(l.creator) + ' • ' + escapeHtml(l.durationHint) + '</div>' +
+            '<div style="font-size:11.2px;font-weight:600;color:var(--text-muted);">' + escapeHtml(l.dayLabel || ('Bài ' + l.order)) + ' • ' + escapeHtml(l.creator) + ' • ' + escapeHtml(l.durationHint) + '</div>' +
             '<div style="font-size:13.4px;font-weight:700;line-height:1.35;margin-top:2px;">' + escapeHtml(l.title) + '</div>' +
           '</div>' +
         '</button>'
@@ -1441,12 +1441,42 @@
       );
     }).join('');
 
+    var bonusVideosHtml = '';
+    if (Array.isArray(data.bonusVideos) && data.bonusVideos.length > 0) {
+      bonusVideosHtml = (
+        '<div class="section-header" style="margin-top:28px;">' +
+          '<div>' +
+            '<h3 class="section-title">Video bổ trợ xem thêm (NetworkChuck)</h3>' +
+            '<div style="font-size:13px;color:var(--text-muted);">Tách riêng khỏi mạch chính Jeremy\'s IT Lab để bạn xem thêm góc nhìn trực quan khi cần</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          data.bonusVideos.map(function (bv) {
+            return (
+              '<div class="card card-compact">' +
+                '<div style="font-size:11.8px;font-weight:700;color:var(--accent);margin-bottom:4px;">' + escapeHtml(bv.creator) + '</div>' +
+                '<h4 style="margin:0 0 6px;font-size:15px;">' + escapeHtml(bv.title) + '</h4>' +
+                '<p style="margin:0 0 10px;font-size:13.3px;color:var(--text-secondary);">' + escapeHtml(bv.desc) + '</p>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                  '<a href="https://www.youtube.com/watch?v=' + escapeHtml(bv.youtubeId) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Xem trên YouTube ' + ICONS.ext + '</a>' +
+                '</div>' +
+                '<details style="margin-top:10px;">' +
+                  '<summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);">Mở trình phát ngay tại đây</summary>' +
+                  '<div class="yt-embed-wrap" style="margin:10px 0 0;"><iframe src="https://www.youtube.com/embed/' + escapeHtml(bv.youtubeId) + '?rel=0" title="' + escapeHtml(bv.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>' +
+                '</details>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>'
+      );
+    }
+
     main.innerHTML = (
       '<div class="section-header" style="margin-top:0;">' +
         '<div>' +
           '<span class="badge badge-blue" style="margin-bottom:6px;">Chứng chỉ Quốc tế Cisco ' + escapeHtml(data.examMeta.code) + '</span>' +
-          '<h1 class="doc-title" style="margin:0;">Học Chứng chỉ CCNA 200-301 qua Video YouTube &amp; Thực hành</h1>' +
-          '<div style="font-size:13.4px;color:var(--text-muted);margin-top:4px;">' + escapeHtml(data.examMeta.duration) + ' • ' + escapeHtml(data.examMeta.passingScore) + '</div>' +
+          '<h1 class="doc-title" style="margin:0;">Lộ trình CCNA 200-301 Thống nhất (Jeremy\'s IT Lab)</h1>' +
+          '<div style="font-size:13.4px;color:var(--text-muted);margin-top:4px;">' + escapeHtml(data.examMeta.seriesTitle || '') + ' • ' + escapeHtml(data.examMeta.duration) + (data.examMeta.playlistUrl ? ' • <a href="' + escapeHtml(data.examMeta.playlistUrl) + '" target="_blank" rel="noopener noreferrer">Full Playlist YouTube</a>' : '') + '</div>' +
         '</div>' +
         '<div style="min-width:210px;">' +
           '<div style="font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">Tiến độ CCNA: ' + doneCount + '/' + allCcna.length + ' bài (' + pct + '%)</div>' +
@@ -1459,7 +1489,7 @@
 
       '<article class="doc-container" style="max-width:920px;">' +
         '<div class="doc-meta-top">' +
-          '<span class="badge badge-blue">' + escapeHtml(cur.domainLabel) + '</span>' +
+          '<span class="badge badge-blue">' + escapeHtml(cur.dayLabel || ('Bài ' + cur.order)) + ' • ' + escapeHtml(cur.domainLabel) + '</span>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<a href="https://www.youtube.com/watch?v=' + escapeHtml(cur.youtubeId) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Mở trên YouTube ' + ICONS.ext + '</a>' +
             '<button type="button" id="toggle-ccna-done-btn" class="btn btn-sm ' + (isCurDone ? 'btn-success' : 'btn-primary') + '">' +
@@ -1468,7 +1498,7 @@
           '</div>' +
         '</div>' +
 
-        '<h2 style="margin:4px 0 6px;font-size:21px;">Bài ' + cur.order + ': ' + escapeHtml(cur.title) + '</h2>' +
+        '<h2 style="margin:4px 0 6px;font-size:21px;">' + escapeHtml(cur.dayLabel || ('Bài ' + cur.order)) + ': ' + escapeHtml(cur.title) + '</h2>' +
         '<div style="font-size:13.4px;color:var(--text-muted);margin-bottom:6px;">Kênh YouTube: <strong>' + escapeHtml(cur.creator) + '</strong> — ' + escapeHtml(cur.videoTitle) + ' (' + escapeHtml(cur.durationHint) + ')</div>' +
         '<p style="margin:0 0 10px;color:var(--text-secondary);font-size:14.6px;">' + escapeHtml(cur.summary) + '</p>' +
 
@@ -1502,9 +1532,11 @@
         '</div>' +
 
         '<div class="player-action-bar">' +
-          (prevCcna ? '<button type="button" class="btn btn-secondary" data-ccnajump="' + escapeHtml(prevCcna.id) + '">← Bài trước: ' + escapeHtml(prevCcna.title) + '</button>' : '<span></span>') +
-          (nextCcna ? '<button type="button" class="btn btn-primary" data-ccnajump="' + escapeHtml(nextCcna.id) + '">Bài tiếp theo: ' + escapeHtml(nextCcna.title) + ' →</button>' : '<a href="#/tools/ios-cli" class="btn btn-primary">Luyện tập Cisco IOS Simulator →</a>') +
+          (prevCcna ? '<button type="button" class="btn btn-secondary" data-ccnajump="' + escapeHtml(prevCcna.id) + '">← Bài trước: ' + escapeHtml(prevCcna.dayLabel + ' — ' + prevCcna.title) + '</button>' : '<span></span>') +
+          (nextCcna ? '<button type="button" class="btn btn-primary" data-ccnajump="' + escapeHtml(nextCcna.id) + '">Bài tiếp theo: ' + escapeHtml(nextCcna.dayLabel + ' — ' + nextCcna.title) + ' →</button>' : '<a href="#/tools/ios-cli" class="btn btn-primary">Luyện tập Cisco IOS Simulator →</a>') +
         '</div>' +
+
+        bonusVideosHtml +
       '</article>'
     );
 

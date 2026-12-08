@@ -7,8 +7,8 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 ## [1.1.0] - 2026-12-09
 
 ### Added
-- Thêm mục **Chứng chỉ CCNA (`#/ccna`)** với 10 video YouTube nhúng từ **Jeremy's IT Lab** và **NetworkChuck**, phủ đủ 6 Domain của kỳ thi **Cisco CCNA 200-301**.
-- Dưới mỗi video bổ sung **Tổng hợp lý thuyết trọng tâm CCNA**, khối lệnh **Cisco IOS**, **mẹo & bẫy phòng thi**, **bài tập thực hành có lời giải** và **trắc nghiệm chấm điểm** lưu vào tiến độ người dùng (`+40 XP` / `+25 XP`).
+- Thêm mục **Chứng chỉ CCNA (`#/ccna`)** với lộ trình **13 video nối tiếp nhau từ Day 1 → Day 61** của **Jeremy's IT Lab** (*Free CCNA 200-301 Complete Course*), phủ đủ 6 Domain đề thi, kèm mục video bổ trợ từ **NetworkChuck**.
+- Dưới mỗi video bổ trợ **Tổng hợp lý thuyết trọng tâm CCNA**, khối lệnh **Cisco IOS**, **mẹo & bẫy phòng thi**, **bài tập thực hành có lời giải** và **trắc nghiệm chấm điểm** lưu vào tiến độ người dùng (`+40 XP` / `+25 XP`).
 
 ### Changed
 - Tinh gọn header góc trái chỉ hiển thị **`trtran NetEngineer`**, đổi tên mục thư viện thành **Thư viện giáo trình**.

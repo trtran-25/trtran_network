@@ -19,7 +19,7 @@
 ## Điểm nổi bật
 
 - **Luyện thi Chứng chỉ Cisco CCNA 200-301 (`#/ccna`):**
-  - Nhúng trực tiếp **10 bài giảng YouTube nổi tiếng** từ **Jeremy's IT Lab** và **NetworkChuck**, phủ đủ **6 Domain chuẩn đề thi CCNA 200-301** (Network Fundamentals, Network Access, IP Connectivity, IP Services, Security Fundamentals, Automation & Programmability).
+  - Mạch bài giảng **đồng bộ 100% theo thứ tự thời gian từ Day 1 → Day 61** của chuỗi *Free CCNA 200-301 Complete Course* (**Jeremy's IT Lab** — 13 bài nối tiếp phủ đủ 6 Domain đề thi), kèm phần video bổ trợ xem thêm từ **NetworkChuck**.
   - Dưới mỗi video tích hợp sẵn **Tổng hợp lý thuyết trọng tâm**, **lệnh Cisco IOS mẫu**, **mẹo phòng thi CCNA**, **2 bài tập thực hành có lời giải chi tiết** và **trắc nghiệm chấm điểm ngay**.
 - **Học lý thuyết kết hợp mô phỏng trực quan:** 16 bài giảng chuyên sâu có thuật ngữ bấm-để-xem, sơ đồ Walkthrough 4 bước, minh họa cấu trúc gói tin từng Byte/Bit, câu hỏi trắc nghiệm và ghi chú cá nhân cho từng bài.
 - **13 bài Lab Cisco Packet Tracer từng bước:** Hướng dẫn từ cài đặt môi trường (`Lab 00`), bấm cáp, cấu hình Switch/VLAN/Trunk/STP đến OSPF, NAT, ACL và xử lý sự cố mạng thực tế.
@@ -61,7 +61,7 @@
 │   ├── cloud-config.js               # Cấu hình kết nối Supabase (URL, Publishable Key, schema RLS)
 │   ├── state.js                      # Quản lý trạng thái tiến độ học, CCNA XP, rank & xuất/nhập JSON
 │   ├── data/
-│   │   ├── ccna-200-301.js           # Dữ liệu 10 bài video YouTube CCNA, lý thuyết trọng tâm, bài tập & quiz
+│   │   ├── ccna-200-301.js           # Dữ liệu 13 bài CCNA nối tiếp (Jeremy's IT Lab) + video bổ trợ, lý thuyết, bài tập
 │   │   ├── phase1-foundations.js     # Nội dung Module 1
 │   │   ├── phase2-switching.js       # Nội dung Module 2
 │   │   ├── phase3-routing.js         # Nội dung Module 3
