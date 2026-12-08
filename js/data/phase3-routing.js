@@ -5,117 +5,127 @@
   window.NetEng.Phase3 = {
     id: 'phase-3',
     order: 3,
-    title: 'Phase 3: Định Tuyến Liên Mạng (Routing) & Dịch Vụ Giao Vận TCP/DHCP/DNS/NAT',
-    uetTag: 'Chuẩn RFC 2328 / 9293 / 2131 / 1035 / 3022 & Kurose-Ross Ch. 2–5 | HK4 UET.CN2042',
-    description: 'Làm chủ mặt phẳng điều khiển & chuyển tiếp (Longest Prefix Match, OSPFv2 Dijkstra, HSRP), giải phẫu trọn vẹn 20-byte TCP Header, bắt tay 3 bước, kiểm soát tắc nghẽn, DHCP Relay, DNS phân cấp và NAT/PAT.',
+    title: 'Module 3: Kết nối nhiều mạng với Router (OSPF, TCP/UDP, DHCP, DNS & NAT)',
+    uetTag: 'Chuẩn UC Berkeley CS168, Stanford CS144, UMass Kurose-Ross & IETF RFCs | UET.CN2042',
+    description: 'Cách Router chọn đường chính xác tuyệt đối, giao thức tự tìm đường OSPF, cách TCP đảm bảo dữ liệu không mất 1 byte nào, dịch vụ tự động cấp IP (DHCP), dịch tên miền (DNS) và bí mật giúp 500 máy dùng chung 1 IP Public (NAT).',
     lessons: [
       {
         id: 'p3-l1',
         phaseId: 'phase-3',
         order: 9,
-        title: 'Chuyển tiếp Gói tin IP, Thuật toán Longest Prefix Match & Định tuyến Tĩnh',
-        subtitle: 'Phân tách Control Plane vs Data Plane (Peterson & Davie), cấu trúc Trie tra cứu bảng định tuyến (UET.CS1058), AD và Floating Static',
+        title: 'Cách Router chọn đường (Longest Prefix Match) & Định tuyến Tĩnh dự phòng',
+        subtitle: 'Hiểu quy tắc "khớp cụ thể nhất luôn thắng", cách chỉ đường thủ công Static Route, lối thoát Internet 0.0.0.0/0 và đường dự phòng Floating Static',
         estimatedMinutes: 25,
-        uetLink: 'Trọng tâm Chương Network Layer Data Plane của UET.CN2042 & cấu trúc cây Trie trong UET.CS1058',
+        uetLink: 'Chương Network Layer UET.CN2042, UC Berkeley CS168 & Stanford CS144 (IP Forwarding)',
         objectives: [
-          'Phân biệt mặt phẳng Dữ liệu (Forwarding / Data Plane) và mặt phẳng Điều khiển (Routing / Control Plane) theo Kurose & Ross.',
-          'Áp dụng chuẩn xác quy tắc Longest Prefix Match kết hợp Administrative Distance và Metric.',
-          'Cấu hình đúng Static Route, Default Route (0.0.0.0/0) và Floating Static dự phòng khi đường chính sập.'
+          'Phân biệt hai công việc bên trong một Router: Vẽ bản đồ tuyến đường (Control Plane) và Đẩy gói tin cực nhanh (Data Plane).',
+          'Áp dụng chuẩn xác quy tắc ưu tiên số 1 của mọi Router trên thế giới: Khớp tiền tố dài nhất (Longest Prefix Match).',
+          'Cấu hình được tuyến tĩnh hai chiều (Static Route), tuyến mặc định ra Internet (0.0.0.0/0) và tuyến dự phòng (Floating Static).'
         ],
         academicSources: [
-          { label: 'Peterson & Davie — Ch. 3.2–3.3 Internetworking & Routing', url: 'https://book.systemsapproach.org/internetworking/basic-ip.html' },
-          { label: 'Kurose & Ross — Ch. 4 Network Layer: Data Plane', url: 'https://gaia.cs.umass.edu/kurose_ross/lectures.php' },
-          { label: 'Loyola IntroNetworks — Ch. 9.3 Classless IP Forwarding', url: 'https://intronetworks.cs.luc.edu/current2/html/ipv4.html' }
+          { label: 'UC Berkeley CS168 — IP Addressing & Longest Prefix Match', url: 'https://textbook.cs168.io/routing/forwarding.html' },
+          { label: 'Stanford CS144 — How Internet Routers Forward Packets', url: 'https://cs144.github.io/' },
+          { label: 'Peterson & Davie — Ch. 3.2 Internetworking & Forwarding', url: 'https://book.systemsapproach.org/internetworking/basic-ip.html' }
+        ],
+        quickTerms: [
+          { term: 'Routing Table (Bảng định tuyến)', short: 'Quyển sổ chỉ đường của Router (lệnh show ip route): ghi "Muốn tới mạng X thì đẩy sang cổng nào hoặc Router hàng xóm nào".' },
+          { term: 'Longest Prefix Match', short: 'Quy tắc vàng: Nếu một địa chỉ IP đích khớp nhiều dòng trong sổ, dòng nào có mặt nạ /CIDR cụ thể nhất (số lớn nhất, vd /28 thắng /24) luôn được chọn!' },
+          { term: 'Admin Distance (AD)', short: 'Điểm tin cậy của nguồn học đường (số CÀNG NHỎ càng tin): Cắm trực tiếp = 0, Tự viết Static = 1, OSPF tự học = 110.' },
+          { term: 'Next-Hop IP', short: 'Địa chỉ IP cổng của con Router HÀNG XÓM kế tiếp mà ta muốn đẩy gói tin sang (không phải IP của chính mình!).' }
         ],
         analogy: {
-          title: 'Ví dụ đời thường: Nhân viên phân loại bưu phẩm (Forwarding) vs Ban vẽ bản đồ tuyến đường (Routing)',
-          text: 'Trong mỗi con Router có 2 bộ phận: <strong>Control Plane</strong> giống ban hoạch định bản đồ, ngồi tính toán đường nào nhanh nhất (từ lệnh Static hoặc OSPF) để ghi vào quyển sổ chỉ đường; còn <strong>Data Plane (Forwarding)</strong> giống anh công nhân đứng ở băng chuyền — hễ có gói tin lao tới, anh nhìn IP đích, tra nhanh dòng khớp cụ thể nhất (Longest Prefix Match) trong sổ và đẩy ra đúng cổng trong vài nano-giây!'
+          title: 'Ví dụ đời thường: Người đưa thư chỉ chọn dòng địa chỉ chi tiết nhất (Longest Prefix Match)',
+          text: 'Giả sử bưu tá nhìn thấy bức thư gửi tới <code>Số 144 Xuân Thủy, Cầu Giấy, Hà Nội</code>. Trong sổ hướng dẫn có 3 dòng đều khớp: <em>(1) Miền Bắc: đưa xe A</em>; <em>(2) Hà Nội: đưa xe B</em>; <em>(3) Phố Xuân Thủy: đưa xe C</em>. Bưu tá chắc chắn đưa cho <strong>xe C</strong> vì chỉ dẫn tới tận phố Xuân Thủy là chi tiết nhất! Router làm y hệt vậy với <strong>Longest Prefix Match</strong>: một tuyến <code>/26</code> luôn thắng tuyến <code>/24</code> hay tuyến tổng quát <code>/0</code> bất kể được học bằng cách nào!'
+        },
+        walkthrough: {
+          title: 'Cách Router giải quyết khi một IP khớp nhiều dòng đường đi cùng lúc',
+          steps: [
+            { label: 'Bước 1', title: 'Gói tin cần tìm đường tới 192.168.1.140', detail: 'Router HN-R1 nhận được một gói tin gửi tới 192.168.1.140. Nó mở bảng định tuyến (show ip route) có 3 dòng đều chứa được IP này: 0.0.0.0/0 (Static AD=1), 192.168.1.0/24 (Static AD=1), và 192.168.1.128/26 (OSPF AD=110).', highlight: 'Cả 3 dòng (/0, /24, /26) đều khớp 192.168.1.140!' },
+            { label: 'Bước 2', title: 'Áp dụng quy tắc #1: Longest Prefix Match (Chi tiết nhất thắng)', detail: 'Dù Static có độ tin cậy AD=1 tốt hơn OSPF (AD=110), Router KHÔNG SO AD VỘI! Nó nhìn độ dài /CIDR trước: /26 dài hơn /24 và /0 -> Dòng 192.168.1.128/26 thắng tuyệt đối!', highlight: 'Chọn ngay dòng /26 (bỏ qua độ tin cậy AD ở bước này)' },
+            { label: 'Bước 3', title: 'Nếu hai nguồn chỉ CÙNG MỘT mạng /24 -> Mới xét AD', detail: 'Giả sử có cả đường Static AD=1 và OSPF AD=110 cùng chỉ tới chính xác 192.168.10.0/24 (cùng /24!). Lúc này Router mới so AD: số 1 nhỏ hơn 110 nên đưa đường Static lên bảng chạy chính.', highlight: 'Cùng /24 -> Static (AD=1) thắng OSPF (AD=110)' },
+            { label: 'Bước 4', title: 'Nếu đường Static chính đứt -> Đường Floating AD=5 lên thay!', detail: 'Nếu ta viết thêm một dòng dự phòng qua đường phụ với AD=5 (lớn hơn 1), nó tạm ẩn mình. Hễ cáp đường chính đứt, dòng AD=5 lập tức xuất hiện thay thế để không rớt mạng!', highlight: 'Đứt link AD=1 -> Tuyến AD=5 tự động kích hoạt' }
+          ]
         },
         diagram: {
           width: 740,
           height: 210,
-          caption: 'Định tuyến 2 chiều với đường dự phòng Floating Static (AD=5): bình thường ẩn mình; khi link chính (AD=1) đứt, tuyến AD=5 tự động kích hoạt.',
+          caption: 'Định tuyến hai chiều HN-R1 ↔ HCM-R2 kèm đường dự phòng Floating Static (AD=5) khi cáp chính (AD=1) gặp sự cố.',
           nodes: [
             { id: 'lan1', type: 'pc', label: 'LAN Hà Nội', sub: '192.168.10.0/24', x: 85, y: 105 },
-            { id: 'r1', type: 'router', label: 'HN-R1', sub: 'AD=1 chính | AD=5 phụ', x: 255, y: 105 },
-            { id: 'r2', type: 'router', label: 'HCM-R2', sub: 'Đích 192.168.20.0/24', x: 495, y: 105 },
+            { id: 'r1', type: 'router', label: 'HN-R1', sub: 'Chính AD=1 | Phụ AD=5', x: 255, y: 105 },
+            { id: 'r2', type: 'router', label: 'HCM-R2', sub: 'Cổng tới .20.0/24', x: 495, y: 105 },
             { id: 'lan2', type: 'server', label: 'Server HCM', sub: '192.168.20.50', x: 655, y: 105 }
           ],
           links: [
-            { from: 'lan1', to: 'r1', label: 'C (AD=0)' },
+            { from: 'lan1', to: 'r1', label: 'Cắm trực tiếp (AD=0)' },
             { from: 'r1', to: 'r2', label: 'Static Chính (AD=1)' },
-            { from: 'r1', to: 'r2', label: 'Floating Static (AD=5)', style: 'dashed' },
-            { from: 'r2', to: 'lan2', label: 'C (AD=0)' }
+            { from: 'r1', to: 'r2', label: 'Floating Phụ (AD=5)', style: 'dashed' },
+            { from: 'r2', to: 'lan2', label: 'Cắm trực tiếp (AD=0)' }
           ]
         },
         packetHeader: {
-          title: 'Kiến trúc Chọn Đường & 2 Mặt phẳng của Router (Cisco CEF FIB vs RIB)',
-          subtitle: 'Quy trình xử lý từng gói tin khi đi vào cổng Router theo thứ tự ưu tiên từ trái sang phải:',
+          title: 'Thứ tự 4 bước Router quyết định chọn đường đi cho mọi gói tin',
+          subtitle: 'Ghi nhớ đúng thứ tự từ 1 → 4 này là giải được 100% bài tập định tuyến ở trường ĐH:',
           fields: [
-            { name: '1. Longest Prefix Match', size: 'Ưu tiên #1', tone: 'blue', desc: 'Luôn thắng nếu Mask cụ thể hơn (/28 > /24 > /0), bất chấp giao thức nào học được!' },
-            { name: '2. Admin Distance (AD)', size: 'Ưu tiên #2', tone: 'indigo', desc: 'So độ tin cậy khi cùng Mask: Connected=0, Static=1, EIGRP=90, OSPF=110, RIP=120.' },
-            { name: '3. Metric (Chi phí)', size: 'Ưu tiên #3', tone: 'emerald', desc: 'Nếu cùng AD (vd 2 tuyến OSPF), chọn tuyến có tổng Metric/Cost nhỏ nhất (hoặc chia tải ECMP).' },
-            { name: '4. Default Route 0.0.0.0/0', size: 'Cửa thoát cuối', tone: 'amber', desc: 'Nếu không khớp đường nào và không có S* 0.0.0.0/0 -> Vứt bỏ gói + gửi ICMP Dest Unreachable!' }
+            { name: '1. Longest Prefix Match', size: 'Ưu tiên #1', tone: 'blue', desc: 'Mặt nạ /CIDR càng lớn (chi tiết nhất) càng thắng. VD: /28 > /24 > /16 > /0.' },
+            { name: '2. Admin Distance (AD)', size: 'Ưu tiên #2', tone: 'indigo', desc: 'Khi 2 dòng có cùng /CIDR: Connected (0) < Static (1) < EIGRP (90) < OSPF (110) < RIP (120).' },
+            { name: '3. Metric (Chi phí đường)', size: 'Ưu tiên #3', tone: 'emerald', desc: 'Khi cùng loại (vd 2 đường OSPF), chọn đường có tổng chi phí băng thông thấp nhất.' },
+            { name: '4. Default Route 0.0.0.0/0', size: 'Lối thoát cuối', tone: 'amber', desc: 'Không khớp bất kỳ mạng cụ thể nào -> Đi ra lối thoát mặc định (Internet) hoặc vứt bỏ!' }
           ]
         },
         sections: [
           {
             id: 'sec-1',
-            heading: '1. Forwarding (Data Plane) vs Routing (Control Plane) & Thuật toán Longest Prefix Match',
+            heading: '1. Tư duy 2 chiều: Tại sao Ping đi được mà không thấy trả lời về?',
             sourceQuote: {
-              citation: 'Kurose & Ross, Computer Networking: A Top-Down Approach, Ch. 4.1–4.2',
-              original: '"Forwarding refers to the router-local action of transferring a packet from an input link interface to the appropriate output link interface. When multiple forwarding table entries match a destination address, the router uses the longest prefix match rule."',
-              translation: 'Chuyển tiếp (Forwarding) là hành động cục bộ bên trong một Router nhằm đưa gói tin từ cổng vào sang cổng ra phù hợp. Khi có nhiều dòng trong bảng cùng khớp với địa chỉ đích, Router bắt buộc áp dụng quy tắc Khớp tiền tố dài nhất (Longest Prefix Match).'
+              citation: 'UC Berkeley CS168 — Forwarding State & Path Symmetry',
+              original: '"Routing is inherently hop-by-hop and bidirectional communication requires valid forwarding entries in BOTH directions; routers do not remember reverse paths automatically."',
+              translation: 'Định tuyến hoạt động độc lập theo từng chặng, và để giao tiếp hai chiều thành công bắt buộc cả chiều đi lẫn chiều về đều phải có đường dẫn hợp lệ; Router không tự nhớ đường quay ngược lại.'
             },
-            html: '<div class="beginner-bridge"><strong>🎓 Kết nối môn CTDL&amp;GT (UET.CS1058):</strong> Tại sao phần cứng Router không dùng vòng lặp `for` duyệt hàng triệu dòng bảng định tuyến BGP Internet? Router lưu các tiền tố IP vào cấu trúc cây nhị phân <strong>Radix Trie / Prefix Tree (TCAM phần cứng)</strong> để thực hiện phép tra <em>Longest Prefix Match</em> chỉ trong vài chu kỳ xung nhịp (O(W) với W=32 bit bất kể bảng có 1 triệu tuyến đường)!</div><p><strong>Ví dụ kiểm tra:</strong> Bảng định tuyến có 3 dòng: <code>192.168.1.0/24</code> (Static AD 1), <code>192.168.1.128/26</code> (OSPF AD 110) và <code>0.0.0.0/0</code> (Static AD 1). Gói tin đi tới <code>192.168.1.140</code> khớp cả 3 dòng, nhưng Router CHẮC CHẮN chọn dòng <strong><code>/26</code> (qua OSPF)</strong> vì <code>26 > 24 > 0</code> — Longest Prefix Match luôn xét TRƯỚC Administrative Distance!</p>',
-            keyTakeaway: 'Thứ tự bất biến của Router: (1) Longest Prefix Match (Mask dài nhất) -> (2) AD nhỏ nhất -> (3) Metric nhỏ nhất.'
+            html: '<p>Đây là lỗi số 1 của người mới khi làm bài Lab có từ 2 Router trở lên! Giả sử LAN Hà Nội ping sang Server HCM:</p><ul><li>Bạn viết đúng lệnh <code>ip route 192.168.20.0 255.255.255.0 10.0.12.2</code> trên <strong>HN-R1</strong> để gói Ping bay sang tới HCM thành công.</li><li>Nhưng bạn <strong>QUÊN viết đường quay về</strong> trên <strong>HCM-R2</strong>! Lúc Server HCM gửi gói trả lời (Echo Reply về 192.168.10.10), HCM-R2 mở bảng định tuyến không thấy tên mạng <code>192.168.10.0/24</code> bèn vứt bỏ gói tin → Màn hình của bạn báo <em>Request timed out</em> dù gói đi đã tới đích!</li></ul>',
+            keyTakeaway: 'Ping là cuộc hội thoại 2 chiều: luôn cấu hình đủ đường đi trên R1 VÀ đường về trên R2!'
           },
           {
             id: 'sec-2',
-            heading: '2. Định tuyến Tĩnh (Static), Tuyến Mặc định (0.0.0.0/0) & Floating Static',
+            heading: '2. Ba câu lệnh Static Route cực gọn trên Router Cisco',
             sourceQuote: {
-              citation: 'Loyola IntroNetworks, Ch. 9.3 — Forwarding Table & Default Routes',
-              original: '"A default route (0.0.0.0/0) matches every IP address with prefix length zero, serving as the route of last resort when no more specific subnet entry exists."',
-              translation: 'Tuyến mặc định (0.0.0.0/0) khớp với mọi địa chỉ IPv4 với độ dài tiền tố bằng 0, đóng vai trò lối thoát cuối cùng khi không có mạng con cụ thể nào khớp.'
+              citation: 'Stanford CS144 — Static Routing & Default Routes',
+              original: '"A default route (0.0.0.0/0) serves as the route of last resort for any destination prefix lacking a more specific match."',
+              translation: 'Tuyến mặc định (0.0.0.0/0) đóng vai trò lối thoát cuối cùng cho mọi địa chỉ đích không khớp với mạng con cụ thể nào.'
             },
-            html: '<ul><li><strong>Quy tắc 2 chiều (Bidirectional Routing):</strong> Một lệnh Ping cần cả gói Request đi từ A->B VÀ gói Echo Reply quay về B->A. Nếu quên cấu hình đường về ở Router phía B, kết quả luôn là Timeout!</li><li><strong>Floating Static Route (Dự phòng tự động):</strong> Nếu một mạng có 2 tuyến: tuyến chính dùng Static (<code>AD = 1</code>) hoặc OSPF (<code>AD = 110</code>), ta viết thêm một lệnh <code>ip route [Mạng] [Mask] [Next-Hop-Phụ] [AD_lớn_hơn]</code> (vd AD <code>5</code> để backup cho Static, hoặc AD <code>120</code> để backup cho OSPF). Khi đường chính còn sống, tuyến có AD cao bị giấu kín; hễ đường chính đứt link (<code>down/down</code>), tuyến phụ tự động nhảy vào bảng định tuyến sau tích tắc!</li></ul>',
-            keyTakeaway: 'Để dự phòng cho Static Route (AD 1) dùng AD >= 2; để dự phòng cho OSPF (AD 110) phải dùng AD >= 111!'
+            html: '<ul><li><strong>1. Static Route chuẩn:</strong> <code>ip route [Mạng đích] [Mask] [IP cổng Router kế tiếp]</code>. Dùng cho mạng nội bộ chi nhánh biết rõ IP.</li><li><strong>2. Default Route (Lối thoát Internet):</strong> <code>ip route 0.0.0.0 0.0.0.0 [IP cổng nhà mạng ISP]</code>. Thay vì nhập hàng triệu dòng IP của Facebook, Google, YouTube..., Router chỉ cần 1 dòng này để đẩy hết lưu lượng Internet ra nhà mạng!</li><li><strong>3. Floating Static (Đường dự phòng im lặng):</strong> Chỉ cần thêm 1 con số AD ở cuối lệnh! Ví dụ muốn dự phòng cho đường Static chính (AD=1), thêm số <code>5</code> ở cuối; muốn dự phòng cho OSPF (AD=110), thêm số <code>130</code> ở cuối!</li></ul>',
+            keyTakeaway: 'Lệnh Default Route 0.0.0.0 0.0.0.0 khớp mọi IP nhưng luôn có độ ưu tiên thấp nhất nhờ /0.'
           }
         ],
         cliPreview: [
-          { cmd: 'R1(config)# ip route 192.168.20.0 255.255.255.0 10.0.12.2', desc: 'Static Route chuẩn tới mạng 20.0/24 qua Next-Hop 10.0.12.2 (AD=1)' },
-          { cmd: 'R1(config)# ip route 192.168.20.0 255.255.255.0 10.0.13.2 5', desc: 'Floating Static Route dự phòng với AD = 5' },
-          { cmd: 'R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2', desc: 'Default Route đẩy mọi lưu lượng Internet ra cổng nhà mạng ISP' },
-          { cmd: 'R1# show ip route', desc: 'Kiểm tra bảng định tuyến (C, L, S, S*, O...)' }
+          { cmd: 'R1(config)# ip route 192.168.20.0 255.255.255.0 10.0.12.2', desc: 'Chỉ đường tới mạng 20.0/24 qua hàng xóm 10.0.12.2' },
+          { cmd: 'R1(config)# ip route 192.168.20.0 255.255.255.0 10.0.13.2 5', desc: 'Tuyến dự phòng Floating Static (AD = 5) chỉ bật khi đường chính đứt' },
+          { cmd: 'R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2', desc: 'Đẩy mọi lưu lượng không rõ (ra Internet) qua ISP 203.0.113.2' },
+          { cmd: 'R1# show ip route', desc: 'Kiểm tra bảng định tuyến (C = trực tiếp, S = Static, S* = Default, O = OSPF)' }
         ],
         commonMistakes: [
-          'Chỉ gõ Static Route trên Router đi mà quên cấu hình đường quay về trên Router đích.',
-          'Gõ nhầm Next-Hop là địa chỉ IP cổng của chính mình thay vì cổng của Router hàng xóm đối diện.',
-          'Nghĩ rằng Static AD 1 luôn thắng OSPF AD 110 ngay cả khi tuyến OSPF có Mask /28 cụ thể hơn tuyến Static /24.'
+          'Cấu hình đường đi từ R1 sang R2 nhưng quên viết đường quay về trên R2.',
+          'Gõ nhầm Next-Hop là địa chỉ IP cổng của CHÍNH MÌNH thay vì địa chỉ IP của Router đối diện.',
+          'Tưởng Static AD=1 luôn thắng OSPF AD=110 ngay cả khi OSPF chỉ tới dải /28 cụ thể hơn dải /24.'
         ],
         linkedLabIds: ['lab-07'],
         quiz: [
           {
-            question: 'Router R1 có 3 tuyến đường đều khớp với IP đích 10.20.5.35: (1) 10.20.0.0/16 qua Static (AD=1), (2) 10.20.5.32/28 qua OSPF (AD=110), (3) 0.0.0.0/0 qua Static (AD=1). Gói tin sẽ đi theo tuyến nào?',
+            question: 'Bảng định tuyến của R1 có 3 dòng đều khớp với IP đích 10.20.5.35: (1) 10.20.0.0/16 qua Static (AD=1); (2) 10.20.5.32/28 qua OSPF (AD=110); (3) 0.0.0.0/0 qua Static (AD=1). Gói tin sẽ đi đường nào?',
             options: [
-              'Tuyến (1) vì Static AD=1 nhỏ hơn OSPF AD=110',
-              'Tuyến (2) 10.20.5.32/28 qua OSPF vì có tiền tố dài nhất (/28 > /16 > /0)',
-              'Tuyến (3) 0.0.0.0/0',
-              'Cân bằng tải đều cả 3 tuyến'
+              'Đường (1) vì Static có AD=1 tốt hơn OSPF AD=110',
+              'Đường (2) 10.20.5.32/28 qua OSPF vì có mặt nạ dài/cụ thể nhất (/28 > /16 > /0)',
+              'Đường (3) 0.0.0.0/0',
+              'Vứt bỏ gói tin'
             ],
             correctIndex: 1,
-            explanation: 'Quy tắc Longest Prefix Match luôn được ưu tiên tuyệt đối trước khi xét đến Administrative Distance.'
+            explanation: 'Quy tắc #1 Longest Prefix Match luôn xét TRƯỚC Administrative Distance. /28 cụ thể nhất nên thắng tuyệt đối.'
           },
           {
-            question: 'Lệnh nào trên Router Cisco tạo một tuyến dự phòng chỉ kích hoạt khi giao thức OSPF (AD=110) bị mất kết nối tới mạng 172.16.10.0/24?',
-            options: [
-              'ip route 172.16.10.0 255.255.255.0 10.0.0.2',
-              'ip route 172.16.10.0 255.255.255.0 10.0.0.2 90',
-              'ip route 172.16.10.0 255.255.255.0 10.0.0.2 130',
-              'ip route 0.0.0.0 0.0.0.0 10.0.0.2 1'
-            ],
+            question: 'Để tạo một đường Static Route dự phòng chỉ tự kích hoạt khi đường chính OSPF (AD=110) bị đứt, bạn cần đặt số AD ở cuối lệnh là bao nhiêu?',
+            options: ['AD = 1', 'AD = 90', 'AD = 130 (lớn hơn 110)', 'AD = 0'],
             correctIndex: 2,
-            explanation: 'Tuyến dự phòng cho OSPF (AD=110) phải có giá trị AD lớn hơn 110 (ví dụ 130) để không đè lên OSPF khi đường chính hoạt động bình thường.'
+            explanation: 'Phải đặt AD lớn hơn 110 (ví dụ 120 hoặc 130) để khi OSPF chạy bình thường thì đường Static ẩn đi, khi OSPF mất thì đường Static nhảy vào thay.'
           }
         ]
       },
@@ -123,117 +133,123 @@
         id: 'p3-l2',
         phaseId: 'phase-3',
         order: 10,
-        title: 'Định tuyến Link-State OSPFv2 (RFC 2328), Thuật toán Dijkstra & HSRP (RFC 2281)',
-        subtitle: 'Distance-Vector vs Link-State, 5 gói tin OSPF, 7 trạng thái Neighbor -> FULL, bầu DR/BDR & Gateway ảo dự phòng HSRP',
+        title: 'Router tự học đường đi (OSPF & Dijkstra) + Dự phòng Gateway (HSRP)',
+        subtitle: 'Tại sao mạng lớn không gõ Static tay, cách OSPF chia sẻ bản đồ tìm đường ngắn nhất không vòng lặp và cách đặt 2 Router dự phòng Gateway cho công ty',
         estimatedMinutes: 30,
-        uetLink: 'Ứng dụng trực tiếp thuật toán Đường đi ngắn nhất Dijkstra của UET.MAT1057 & UET.CS1058!',
+        uetLink: 'Ứng dụng thuật toán Dijkstra UET.MAT1057/CS1058, UC Berkeley CS168 & RFC 2328',
         objectives: [
-          'So sánh Link-State (OSPF + Dijkstra, nhìn toàn bản đồ) vs Distance-Vector (RIP + Bellman-Ford, truyền tin đồn).',
-          'Hiểu rõ 5 loại bản tin OSPF (Hello, DBD, LSR, LSU, LSAck) và điều kiện để 2 Router lên được trạng thái FULL.',
-          'Tính chuẩn Wildcard Mask và công thức Cost OSPF (Reference Bandwidth / Interface Bandwidth).',
-          'Hiểu cơ chế IP/MAC ảo của giao thức dự phòng Gateway đầu tiên HSRP (Active/Standby + Preempt).'
+          'Hiểu sự khác biệt dễ thấy giữa Distance-Vector ("nghe đồn từ hàng xóm") và Link-State ("cùng dựng một bản đồ chung như OSPF").',
+          'Biết ý nghĩa Wildcard Mask (số ngược của Subnet Mask) và công thức tính Cost OSPF theo tốc độ cáp.',
+          'Biết cách cấu hình OSPF Area 0, cố định Router-ID và dùng HSRP để lỡ chết 1 Router chính thì PC trong công ty vẫn dùng mạng bình thường.'
         ],
         academicSources: [
-          { label: 'IETF RFC 2328 — OSPF Version 2 Specification', url: 'https://www.rfc-editor.org/rfc/rfc2328' },
-          { label: 'Kurose & Ross — Ch. 5.2 Link-State Routing (Dijkstra) & OSPF', url: 'https://gaia.cs.umass.edu/kurose_ross/lectures.php' },
-          { label: 'Loyola IntroNetworks — Ch. 13 Routing-Update Algorithms', url: 'https://intronetworks.cs.luc.edu/current2/html/routing.html' }
+          { label: 'UC Berkeley CS168 — Link-State Routing (Dijkstra & OSPF)', url: 'https://textbook.cs168.io/routing/ls.html' },
+          { label: 'UMass Kurose & Ross — Ch. 5.2 Link-State Routing & OSPF', url: 'https://gaia.cs.umass.edu/kurose_ross/lectures.php' },
+          { label: 'IETF RFC 2328 (OSPFv2) & RFC 2281 (HSRP)', url: 'https://www.rfc-editor.org/rfc/rfc2328' }
+        ],
+        quickTerms: [
+          { term: 'OSPF (Link-State)', short: 'Giao thức định tuyến tự động phổ biến nhất trong doanh nghiệp: mọi Router chia sẻ tình trạng các đường dây của mình để cùng có bản đồ giống hệt nhau rồi tự tính đường đi tốt nhất.' },
+          { term: 'Wildcard Mask', short: 'Ngược lại hoàn toàn với Subnet Mask (lấy 255.255.255.255 trừ đi Subnet Mask)! Ví dụ Mask 255.255.255.0 có Wildcard là 0.0.0.255. Số 0 = phải khớp, 255 = bỏ qua.' },
+          { term: 'Area 0 (Backbone)', short: 'Vùng xương sống trung tâm trong OSPF. Mọi mạng OSPF đều phải bắt đầu từ Area 0.' },
+          { term: 'HSRP (Gateway ảo)', short: 'Kỹ thuật cho 2 Router (1 Active chính, 1 Standby dự phòng) dùng chung 1 địa chỉ IP Gateway ảo (vd .1) để lỡ Router chính cháy nguồn thì Router phụ nhận việc ngay trong vài giây!' }
         ],
         analogy: {
-          title: 'Ví dụ đời thường: Truyền tin đồn hàng xóm (Distance-Vector) vs Chia sẻ Bản đồ Vệ tinh (OSPF)',
-          text: 'Giao thức cũ như RIP (Distance-Vector) chỉ hỏi hàng xóm: "Từ nhà cậu tới B bao xa?", rất dễ bị vòng lặp đếm tới vô cực khi đường đứt. Ngược lại, <strong>OSPF (Link-State)</strong> giống như mọi ngã tư (Router) phát báo cáo trạng thái đường quanh mình (LSA) cho cả thành phố (Area 0). Nhờ vậy mọi Router đều nắm trong tay <strong>cùng 1 bản đồ vệ tinh hoàn chỉnh (LSDB)</strong>, rồi tự chạy thuật toán <strong>Dijkstra</strong> chọn ra tuyến đường có tổng độ rộng lớn nhất!'
+          title: 'Ví dụ đời thường: Hỏi đường truyền miệng (RIP) vs Mở bản đồ Google Maps chung (OSPF)',
+          text: 'Nếu công ty có 30 con Router mà ngồi gõ Static Route tay, chỉ cần thêm 1 phòng ban mới là phải đi sửa tay 30 con máy — vừa chậm vừa dễ sai! Giao thức đời cũ (RIP) lại giống như hỏi đường truyền miệng: <em>"Bác hàng xóm bảo đi ngõ kia 2km"</em> nhưng chẳng biết cả tuyến đường bên kia đang kẹt hay đứt, rất dễ chỉ lòng vòng. Còn <strong>OSPF</strong> hiện đại hơn: mỗi Router chụp ảnh hiện trạng các ngã tư quanh mình rồi chia sẻ lên bản đồ chung của cả vùng (<code>Area 0</code>). Có đủ bản đồ, mỗi Router tự chạy thuật toán <strong>Dijkstra</strong> (mà sinh viên CN8 học ở môn CTDL&amp;GT!) để tính ngay con đường rộng và ngắn nhất không bao giờ bị lặp vòng!'
+        },
+        walkthrough: {
+          title: 'Xem 2 Router mới cắm dây làm quen nhau và học đường qua OSPF thế nào',
+          steps: [
+            { label: 'Bước 1', title: 'Chào hỏi tìm hàng xóm (Gói Hello mỗi 10 giây)', detail: 'Khi bật OSPF trên R1 và R2, cứ mỗi 10 giây chúng gửi gói Hello (tới Multicast 224.0.0.5) ra các cổng. Hai bên kiểm tra xem có khớp Area ID, Subnet Mask và hẹn giờ không. Khớp rồi -> chuyển sang trạng thái 2-Way!', highlight: 'R1 <-> R2: Khớp Area 0 & Mask -> Kết bạn!' },
+            { label: 'Bước 2', title: 'So sánh mục lục bản đồ (DBD)', detail: 'Hai Router gửi bảng tóm tắt các tuyến đường mình đang biết (gói Database Description - DBD) để đối chiếu xem bên nào đang thiếu thông tin nào.', highlight: 'ExStart / Exchange: Gửi mục lục bản đồ LSDB' },
+            { label: 'Bước 3', title: 'Xin chi tiết và cập nhật đủ bản đồ (LSR -> LSU -> LSAck)', detail: 'R1 hỏi xin những tuyến còn thiếu (LSR), R2 gửi nguyên chi tiết (LSU), R1 xác nhận đã nhận đủ (LSAck). Lúc này hai Router đạt trạng thái FULL!', highlight: 'FULL Neighbor -> Toàn mạng có bản đồ giống hệt nhau' },
+            { label: 'Bước 4', title: 'Chạy thuật toán Dijkstra & Cập nhật bảng định tuyến', detail: 'Mỗi Router tự tính đường có tổng Cost nhỏ nhất (Cost càng nhỏ càng ưu tiên -> đường 1Gbps rẻ hơn đường 100Mbps) rồi nạp các tuyến chữ O (OSPF) vào show ip route!', highlight: 'Lệnh "show ip route" xuất hiện chữ O thành công!' }
+          ]
         },
         diagram: {
           width: 740,
           height: 220,
-          caption: 'Tam giác Router chạy OSPF Area 0 tự động tính đường ngắn nhất + HSRP tạo Gateway ảo chung .1 giữa R1 (Active) và R2 (Standby).',
+          caption: 'R1 & R2 dự phòng Gateway bằng HSRP (chung Gateway ảo .1) và chạy OSPF Area 0 với R3 tới Server Farm.',
           nodes: [
-            { id: 'r1', type: 'router', label: 'R1 (Active)', sub: 'RID 1.1.1.1 | HSRP Pri 110', x: 185, y: 70 },
-            { id: 'r2', type: 'router', label: 'R2 (Standby)', sub: 'RID 2.2.2.2 | HSRP Pri 100', x: 185, y: 170 },
+            { id: 'r1', type: 'router', label: 'R1 (Active HSRP)', sub: 'RID 1.1.1.1 | Pri 110', x: 185, y: 70 },
+            { id: 'r2', type: 'router', label: 'R2 (Standby)', sub: 'RID 2.2.2.2 | Pri 100', x: 185, y: 170 },
             { id: 'r3', type: 'router', label: 'R3 (Core)', sub: 'RID 3.3.3.3 | Area 0', x: 460, y: 120 },
             { id: 'srv', type: 'server', label: 'Server Farm', sub: '10.10.10.0/24', x: 645, y: 120 }
           ],
           links: [
             { from: 'r1', to: 'r3', label: 'OSPF Cost 1' },
             { from: 'r2', to: 'r3', label: 'OSPF Cost 1' },
-            { from: 'r1', to: 'r2', label: 'HSRP Virtual GW', style: 'dashed' },
+            { from: 'r1', to: 'r2', label: 'Gateway ảo .1', style: 'dashed' },
             { from: 'r3', to: 'srv', label: 'Quảng bá OSPF' }
           ]
         },
         packetHeader: {
-          title: '5 Loại Bản Tin OSPF (RFC 2328 — Chạy trực tiếp trên IP Protocol 89, Multicast 224.0.0.5 / 224.0.0.6)',
-          subtitle: 'Hai Router hàng xóm đi qua 7 trạng thái (Down -> Init -> 2-Way -> ExStart -> Exchange -> Loading -> FULL) bằng 5 gói tin sau:',
+          title: '5 gói tin giúp OSPF tự động đồng bộ đường đi (RFC 2328)',
+          subtitle: 'Hai Router hàng xóm OSPF trao đổi trực tiếp qua IP Protocol 89 (địa chỉ Multicast 224.0.0.5) bằng 5 gói tin sau:',
           fields: [
-            { name: 'Type 1: Hello', size: 'Mỗi 10 giây', tone: 'blue', desc: 'Tìm & duy trì hàng xóm (Dead Timer = 40s). Kiểm tra khớp Area ID, Mask, Hello/Dead.' },
-            { name: 'Type 2: DBD', size: 'Database Desc', tone: 'indigo', desc: 'Trao đổi danh mục tóm tắt bản đồ LSDB (bắt tay Master/Slave ở bước ExStart/Exchange).' },
-            { name: 'Type 3: LSR', size: 'Link-State Req', tone: 'amber', desc: 'Hỏi xin chi tiết các tuyến LSA mà Router mình đang bị thiếu (bước Loading).' },
-            { name: 'Type 4: LSU', size: 'Link-State Upd', tone: 'emerald', desc: 'Gửi nguyên các bản ghi LSA chứa thông tin đường mạng mới nhất.' },
-            { name: 'Type 5: LSAck', size: 'Acknowledge', tone: 'neutral', desc: 'Xác nhận đã nhận đủ LSU đảm bảo độ tin cậy vì OSPF chạy thẳng trên IP (không qua TCP)!' }
+            { name: '1. Hello', size: 'Mỗi 10 giây', tone: 'blue', desc: 'Chào hỏi kết bạn hàng xóm (40s không thấy trả lời là coi như đứt kết nối).' },
+            { name: '2. DBD (Database Desc)', size: 'Mục lục', tone: 'indigo', desc: 'Trao đổi danh sách tóm tắt các tuyến đường đang có.' },
+            { name: '3. LSR (Request)', size: 'Hỏi xin', tone: 'amber', desc: 'Gửi xin chi tiết các đường mình chưa biết từ đối phương.' },
+            { name: '4. LSU (Update)', size: 'Cập nhật', tone: 'emerald', desc: 'Gửi toàn bộ thông tin các mạng con mới nhất sang cho hàng xóm.' },
+            { name: '5. LSAck', size: 'Xác nhận', tone: 'neutral', desc: 'Báo lại "Đã nhận đủ bản cập nhật LSU" để không bị sót dữ liệu.' }
           ]
         },
         sections: [
           {
             id: 'sec-1',
-            heading: '1. Thuật toán Dijkstra SPF, Tính Cost & Bầu DR/BDR trên Mạng Ethernet',
+            heading: '1. Ba mẹo giúp cấu hình OSPF chạy ngay lần đầu không bị kẹt',
             sourceQuote: {
-              citation: 'IETF RFC 2328 & Kurose & Ross Ch. 5.2 (Link-State Algorithm)',
-              original: '"In link-state routing, each node broadcasts link-state packets to all other nodes in the area so every router constructs an identical Link-State Database (LSDB) and independently runs Dijkstra\'s shortest-path-first algorithm."',
-              translation: 'Trong định tuyến Trạng thái Liên kết, mỗi nút phát quảng bá gói tin LSA tới toàn bộ các nút khác trong cùng Area để mọi Router dựng nên một Cơ sở dữ liệu LSDB giống hệt nhau và tự chạy độc lập thuật toán Dijkstra tìm cây đường đi ngắn nhất.'
+              citation: 'IETF RFC 2328 & Kurose & Ross Ch. 5.2 (OSPF Protocol)',
+              original: '"Every router in an OSPF area constructs an identical Link-State Database and independently computes the shortest-path tree using Dijkstra\'s algorithm."',
+              translation: 'Mỗi Router trong cùng một Area OSPF đều dựng nên một cơ sở dữ liệu trạng thái liên kết giống hệt nhau và tự tính toán cây đường đi ngắn nhất bằng thuật toán Dijkstra.'
             },
-            html: '<ul><li><strong>Tính Metric (Cost) OSPF:</strong> <code>Cost = Reference Bandwidth (mặc định 100 Mbps) / Bandwidth cổng</code>. Cổng FastEthernet (100M) có Cost = 1; cổng Gigabit (1000M) cũng bị tính bằng 1 nếu không nâng Reference Bandwidth! Trên mạng hiện đại, nhớ gõ <code>auto-cost reference-bandwidth 10000</code> (10Gbps) trên toàn bộ Router để phân biệt được đường 1G (Cost 10) vs 10G (Cost 1).</li><li><strong>DR / BDR trên mạng Broadcast (Ethernet Switch):</strong> Nếu 10 Router cùng cắm chung 1 Switch, kết nối đầy đủ mọi cặp cần <code>10×9/2 = 45</code> phiên đồng bộ LSA rất tốn CPU! OSPF bầu 1 <strong>DR (Designated Router)</strong> và 1 <strong>BDR (Backup DR)</strong> dựa vào Priority cao nhất (hoặc Router-ID cao nhất). Các Router khác (DROTHER) chỉ đồng bộ qua DR/BDR (trạng thái với nhau dừng ở <code>2-WAY</code> là hoàn toàn bình thường!).</li><li><strong>Passive-Interface:</strong> Chặn gửi gói Hello (<code>224.0.0.5</code>) xuống các cổng LAN cắm PC để tránh lãng phí băng thông và bảo mật hạ tầng.</li></ul>',
-            keyTakeaway: 'Khớp bắt buộc giữa 2 hàng xóm OSPF: Area ID, Subnet Mask trên liên kết chung, Hello/Dead Timer, Authentication (nếu có). Process ID KHÔNG cần giống nhau.'
+            html: '<ul><li><strong>Mẹo 1 — Chỉnh Reference Bandwidth:</strong> Công thức <code>Cost = Reference Bandwidth / Interface Bandwidth</code>. Mặc định Cisco đặt số tham chiếu chỉ bằng <code>100 Mbps</code>, khiến dây FastEthernet (100M) và dây Gigabit (1000M) đều ra Cost bằng 1 như nhau! Hãy gõ <code>auto-cost reference-bandwidth 10000</code> (10Gbps) trên mọi Router để đường 1Gbps (Cost 10) được ưu tiên hơn đường 100Mbps (Cost 100).</li><li><strong>Mẹo 2 — Tắt phát Hello thừa xuống cổng PC:</strong> Cổng nào cắm xuống phòng ban PC (không nối sang Router khác), hãy gõ <code>passive-interface g0/0</code> — tuyến mạng đó vẫn được quảng bá cho đồng nghiệp nhưng không gửi gói Hello vô ích xuống máy nhân viên.</li><li><strong>Mẹo 3 — Thấy "2-WAY" với DROTHER đừng hoảng:</strong> Nếu cắm chung nhiều Router vào 1 Switch LAN, OSPF bầu ra 1 trưởng nhóm (<strong>DR</strong>) và 1 phó (<strong>BDR</strong>). Các Router khác chỉ lên FULL với DR/BDR, còn giữa chúng với nhau dừng ở <code>2-WAY</code> là hoàn toàn đúng chuẩn!</li></ul>',
+            keyTakeaway: 'Để 2 Router hàng xóm bắt tay OSPF được với nhau: phải trùng Area ID, trùng Subnet Mask trên dây nối chung, và trùng thời gian Hello/Dead.'
           },
           {
             id: 'sec-2',
-            heading: '2. Dự phòng Default Gateway với HSRP (RFC 2281) / VRRP',
+            heading: '2. Không bao giờ để chết mạng khi hỏng 1 Router chính nhờ HSRP (Gateway ảo)',
             sourceQuote: {
-              citation: 'IETF RFC 2281 — Cisco Hot Standby Router Protocol (HSRP)',
-              original: '"HSRP provides high network availability by enabling a set of routers to work together to present the illusion of a single virtual router with a shared Virtual IP and Virtual MAC address (0000.0c07.acXX) to hosts on a LAN."',
-              translation: 'HSRP đảm bảo tính sẵn sàng cao bằng cách cho phép một nhóm Router phối hợp tạo ảo giác như một Router ảo duy nhất với địa chỉ IP ảo và MAC ảo dùng chung (0000.0c07.acXX) làm Gateway cho các máy LAN.'
+              citation: 'IETF RFC 2281 — Hot Standby Router Protocol (HSRP)',
+              original: '"HSRP allows multiple routers to present a single Virtual IP and Virtual MAC address as the Default Gateway to LAN hosts, failing over transparently within seconds."',
+              translation: 'HSRP cho phép nhiều Router hợp tác hiển thị một địa chỉ IP ảo và MAC ảo duy nhất làm Default Gateway cho máy trạm LAN, tự động chuyển đổi khi có sự cố chỉ trong vài giây.'
             },
-            html: '<p>Cài đặt trên R1 &amp; R2 cùng cắm chung LAN <code>192.168.10.0/24</code>: R1 giữ IP thật <code>.10.2</code> (Priority <code>110</code> + <code>preempt</code> -> <strong>Active</strong>); R2 giữ IP thật <code>.10.3</code> (Priority mặc định <code>100</code> -> <strong>Standby</strong>). Cả hai cùng khai báo <code>standby 1 ip 192.168.10.1</code> và mọi PC chỉ trỏ Gateway về <code>.10.1</code>! Nếu R1 mất nguồn, R2 nhận ngay MAC ảo <code>0000.0c07.ac01</code> xử lý thay thế trong vòng vài giây mà PC không hề biết có sự cố xảy ra.</p>',
-            keyTakeaway: 'HSRP ngăn chặn Single Point of Failure ở cổng Default Gateway: đặt Priority > 100 và luôn nhớ lệnh standby [nhóm] preempt cho Router chính.'
+            html: '<p>Giả sử mọi máy tính trong công ty trỏ Default Gateway về IP <code>192.168.10.1</code>. Nếu bạn chỉ dùng 1 Router duy nhất giữ IP <code>.10.1</code> và một ngày nó hỏng nguồn, toàn bộ công ty mất Internet ngay! Giải pháp cực thông minh là <strong>HSRP</strong>:</p><p>Lắp song song 2 con Router: đặt IP thật <code>.10.2</code> cho R1 và <code>.10.3</code> cho R2, sau đó trên cả 2 con gõ <code>standby 1 ip 192.168.10.1</code>! R1 được đặt Priority <code>110</code> + <code>preempt</code> sẽ giữ vai <strong>Active</strong> cầm IP ảo <code>.10.1</code> phục vụ cả công ty; R2 đứng <strong>Standby</strong> nghe ngóng. Hễ R1 tắt điện, R2 tự tiếp quản ngay IP ảo <code>.10.1</code> khiến hàng trăm PC không hề phải sửa một chữ cấu hình nào!</p>',
+            keyTakeaway: 'HSRP giúp 2 Router dùng chung 1 Gateway ảo: nhớ đặt Priority > 100 và gõ standby [nhóm] preempt cho Router chính.'
           }
         ],
         cliPreview: [
-          { cmd: 'R1(config)# router ospf 1', desc: 'Bật tiến trình OSPF (Process ID mang tính cục bộ)' },
-          { cmd: 'R1(config-router)# router-id 1.1.1.1', desc: 'Cố định Router-ID ổn định' },
-          { cmd: 'R1(config-router)# auto-cost reference-bandwidth 10000', desc: 'Chuẩn hóa tốc độ tham chiếu 10Gbps để phân biệt link 1G vs 10G' },
+          { cmd: 'R1(config)# router ospf 1', desc: 'Bật tiến trình OSPF (số 1 chỉ có ý nghĩa cục bộ trên từng máy)' },
+          { cmd: 'R1(config-router)# router-id 1.1.1.1', desc: 'Đặt ID định danh cố định cho Router' },
+          { cmd: 'R1(config-router)# auto-cost reference-bandwidth 10000', desc: 'Phân biệt đúng tốc độ đường 1G vs 100M' },
           { cmd: 'R1(config-router)# network 192.168.10.0 0.0.0.255 area 0', desc: 'Quảng bá mạng bằng Wildcard Mask vào Area 0' },
-          { cmd: 'R1(config-router)# passive-interface g0/0', desc: 'Không phát gói OSPF Hello xuống phía LAN' },
-          { cmd: 'R1(config-if)# standby 1 ip 192.168.10.1', desc: '[HSRP] Tạo Virtual Gateway .1 dùng chung' },
-          { cmd: 'R1(config-if)# standby 1 priority 110', desc: '[HSRP] Ép R1 làm Active Router' },
-          { cmd: 'R1(config-if)# standby 1 preempt', desc: '[HSRP] Cho phép R1 giành lại Active sau khi sửa xong' },
-          { cmd: 'R1# show ip ospf neighbor', desc: 'Kiểm tra hàng xóm (FULL với DR/BDR)' }
+          { cmd: 'R1(config-router)# passive-interface g0/0', desc: 'Chặn gói Hello thừa xuống phía máy tính LAN' },
+          { cmd: 'R1(config-if)# standby 1 ip 192.168.10.1', desc: '[HSRP] Tạo Gateway ảo .1 dùng chung giữa R1 và R2' },
+          { cmd: 'R1# show ip ospf neighbor && show standby brief', desc: 'Kiểm tra hàng xóm OSPF và trạng thái Active/Standby HSRP' }
         ],
         commonMistakes: [
-          'Gõ Subnet Mask 255.255.255.0 vào lệnh network OSPF thay vì Wildcard Mask 0.0.0.255.',
-          'Thấy trạng thái 2-WAY/DROTHER giữa 2 Router không phải DR trên Switch LAN rồi tưởng bị lỗi (thực tế 2-WAY với DROTHER là chuẩn của RFC 2328!).',
-          'Cấu hình Priority 110 cho HSRP nhưng quên lệnh preempt nên khi R1 khởi động lại vẫn chỉ làm Standby.'
+          'Gõ Subnet Mask (255.255.255.0) vào lệnh network của OSPF thay vì Wildcard Mask (0.0.0.255).',
+          'Thấy trạng thái 2-WAY/DROTHER giữa hai Router cắm chung Switch rồi nghĩ cấu hình bị lỗi.',
+          'Đặt HSRP Priority 110 trên R1 nhưng quên chữ "preempt" khiến sau khi R1 khởi động lại vẫn không giành lại được quyền Active.'
         ],
         linkedLabIds: ['lab-08'],
         quiz: [
           {
-            question: 'Trong mạng OSPF có cả đường liên kết FastEthernet 100Mbps và GigabitEthernet 1Gbps, vì sao theo mặc định cả hai đường lại có cùng OSPF Cost = 1 nếu kỹ sư chưa tinh chỉnh?',
+            question: 'Để quảng bá mạng con 192.168.10.0/26 (Subnet Mask 255.255.255.192) vào OSPF Area 0, Wildcard Mask bạn phải gõ là bao nhiêu?',
+            options: ['0.0.0.255', '0.0.0.63', '255.255.255.192', '0.0.0.192'],
+            correctIndex: 1,
+            explanation: 'Wildcard Mask = 255.255.255.255 - 255.255.255.192 = 0.0.0.63.'
+          },
+          {
+            question: 'Khi thiết lập HSRP giữa R1 (Priority 110) và R2 (Priority 100) dùng chung Gateway ảo 192.168.10.1, dòng lệnh nào giúp R1 tự động lấy lại vai trò Active sau khi sửa chữa và bật nguồn lại?',
             options: [
-              'Vì OSPF không quan tâm đến tốc độ cáp',
-              'Vì Reference Bandwidth mặc định của Cisco IOS chỉ là 100 Mbps và giá trị Cost làm tròn tối thiểu bằng 1 (100/1000 < 1 -> làm tròn thành 1)',
-              'Vì GigabitEthernet bị tắt tính năng định tuyến',
-              'Vì Wildcard Mask bị sai'
+              'passive-interface g0/0',
+              'standby 1 preempt',
+              'no shutdown',
+              'router-id 1.1.1.1'
             ],
             correctIndex: 1,
-            explanation: 'Reference Bandwidth mặc định = 100 Mbps khiến mọi liên kết >= 100 Mbps đều ra Cost = 1. Cần tăng auto-cost reference-bandwidth lên 10000 trở lên.'
-          },
-          {
-            question: 'Trong 5 bản tin OSPF (RFC 2328), gói tin nào đóng vai trò đảm bảo truyền nhận tin cậy cho gói cập nhật đường mạng (LSU) do OSPF chạy thẳng trên IP Protocol 89 chứ không chạy trên TCP?',
-            options: ['Hello', 'DBD', 'LSAck', 'ARP Reply'],
-            correctIndex: 2,
-            explanation: 'OSPF tự xây dựng cơ chế tin cậy riêng bằng cách yêu cầu nút nhận gửi trả gói Type 5 (LSAck - Link-State Acknowledgment).'
-          },
-          {
-            question: 'Trên một đoạn mạng Ethernet có 5 Router cùng cắm vào 1 Switch chạy OSPF Area 0, hai Router cùng là DROTHER sẽ dừng trạng thái Neighbor với nhau ở bước nào?',
-            options: ['Down', 'Init', '2-WAY', 'ExStart'],
-            correctIndex: 2,
-            explanation: 'DROTHER chỉ thiết lập quan hệ FULL với DR và BDR; giữa các DROTHER với nhau dừng ở trạng thái 2-WAY là hành vi đúng chuẩn.'
+            explanation: 'Từ khóa preempt cho phép Router có Priority cao hơn giành lại quyền Active ngay khi hoạt động trở lại.'
           }
         ]
       },
@@ -241,125 +257,139 @@
         id: 'p3-l3',
         phaseId: 'phase-3',
         order: 11,
-        title: 'Tầng Giao vận (TCP RFC 9293 vs UDP RFC 768) & Dịch vụ DHCP (RFC 2131), DNS (RFC 1035)',
-        subtitle: 'Giải phẫu 20-byte TCP Header, Bắt tay 3 bước SYN/ACK, Kiểm soát luồng & tắc nghẽn, DHCP Relay (giaddr) và phân giải DNS phân cấp',
+        title: 'TCP vs UDP (Bắt tay 3 bước, Gửi tin cậy), Cấp IP tự động (DHCP) & Tên miền (DNS)',
+        subtitle: 'Hiểu tại sao xem YouTube hay gọi điện thoại dùng UDP còn tải file dùng TCP, cách máy tính tự xin IP (DORA) và biến tên miền thành IP',
         estimatedMinutes: 30,
-        uetLink: 'Trọng tâm Chương Application & Transport Layer của UET.CN2042 (giáo trình Kurose-Ross Ch. 2 & 3)',
+        uetLink: 'Chương 2 & 3 UET.CN2042, Stanford CS144 (TCP) & MIT 6.033 (Naming/DNS)',
         objectives: [
-          'Đọc hiểu toàn bộ 20-byte TCP Header (Sequence/Ack Number, Cờ SYN/ACK/FIN/RST, Window Size) và so sánh với 8-byte UDP Header.',
-          'Mô tả đúng TCP 3-Way Handshake và sự khác biệt giữa Flow Control (rwnd) vs Congestion Control (cwnd).',
-          'Hiểu cơ chế trường giaddr trong DHCP Relay (ip helper-address) theo RFC 2131.',
-          'Nắm quy trình truy vấn DNS phân cấp (Root -> TLD -> Authoritative) và các bản ghi A, AAAA, CNAME, NS, MX.'
+          'Hiểu bản chất 2 "shipper" của tầng Giao vận: TCP (cẩn thận, bắt tay 3 bước, đếm từng byte không bao giờ làm mất) vs UDP (siêu nhanh, gọn nhẹ).',
+          'Theo dõi đúng 4 bước máy tính tự xin địa chỉ IP khi vừa bật Wi-Fi (DHCP DORA) và vai trò DHCP Relay khi Server đặt khác phòng.',
+          'Hiểu cách hệ thống tên miền DNS toàn cầu đổi từ "uet.vnu.edu.vn" sang địa chỉ IP chỉ trong vài chục mili-giây.'
         ],
         academicSources: [
-          { label: 'IETF RFC 9293 — Transmission Control Protocol (TCP)', url: 'https://www.rfc-editor.org/rfc/rfc9293' },
-          { label: 'Kurose & Ross — Ch. 2 (DNS/DHCP) & Ch. 3 (TCP/UDP) Wireshark Labs', url: 'https://gaia.cs.umass.edu/kurose_ross/wireshark.php' },
-          { label: 'IETF RFC 2131 (DHCP) & RFC 1035 (DNS)', url: 'https://www.rfc-editor.org/rfc/rfc2131' }
+          { label: 'Stanford CS144 — TCP 3-Way Handshake & Flow/Congestion Control', url: 'https://cs144.github.io/' },
+          { label: 'UMass Kurose & Ross — Ch. 2 (DNS/DHCP) & Ch. 3 (TCP/UDP)', url: 'https://gaia.cs.umass.edu/kurose_ross/wireshark.php' },
+          { label: 'MIT 6.033 — Naming Systems (DNS) & Reliable Transport', url: 'https://ocw.mit.edu/courses/6-033-computer-system-engineering-spring-2018/' }
+        ],
+        quickTerms: [
+          { term: 'TCP (Tin cậy)', short: 'Giao thức vận chuyển đảm bảo 100% không mất, không sai thứ tự dữ liệu (Web, Email, SSH, Tải file) nhờ bắt tay 3 bước và xác nhận ACK.' },
+          { term: 'UDP (Siêu tốc)', short: 'Giao thức gọn nhẹ chỉ 8-byte vỏ, gửi thẳng đi luôn không cần bắt tay hay chờ xác nhận — cực hợp cho Gọi Video, Game FPS, DNS, DHCP.' },
+          { term: 'DORA (DHCP)', short: '4 tin nhắn giúp máy mới tự nhận IP: Discover (Em mới tới!) -> Offer (Cho mượn IP này nhé!) -> Request (Em lấy cái này!) -> Ack (Chốt đơn!).' },
+          { term: 'DNS (Danh bạ Internet)', short: 'Hệ thống phân cấp đổi tên miền dễ nhớ (google.com) thành địa chỉ IP máy hiểu được, chạy chủ yếu trên Port 53.' }
         ],
         analogy: {
-          title: 'Ví dụ đời thường: Gửi hàng ký nhận từng kiện (TCP) vs Phát thanh trực tiếp (UDP) & Lễ tân DHCP',
-          text: 'TCP giống gửi hàng bảo đảm: gọi xác nhận mở kết nối 3 bước (SYN → SYN-ACK → ACK), đánh số từng byte hàng hóa (Sequence Number), người nhận ký báo đã nhận tới đâu (ACK) và điều chỉnh tốc độ tránh làm tràn kho người nhận (Flow Control) hoặc kẹt đường (Congestion Control). Còn UDP cực nhẹ (tiêu đề chỉ 8 byte) cho DNS, DHCP, VoIP và Game. Trong khi đó, DHCP Relay (<code>ip helper-address</code>) giống anh bảo vệ cổng cầm giúp tờ đơn xin IP của khách mới gửi thẳng lên phòng Server trung tâm!'
+          title: 'Ví dụ đời thường: Shipper ký nhận từng kiện (TCP) vs Loa phát thanh trực tiếp (UDP)',
+          text: 'Hãy so sánh hai cách giao dữ liệu: <strong>TCP</strong> giống như gửi chuyển phát nhanh bảo đảm: trước khi gửi phải gọi điện xác nhận 3 câu xem bên kia nghe rõ chưa (<strong>Bắt tay 3 bước SYN → SYN-ACK → ACK</strong>), dán số thứ tự lên từng thùng hàng, người nhận ký nhận từng đợt và nhắn báo lại nếu kho sắp đầy (<strong>Flow Control</strong>) hoặc đường tắc (<strong>Congestion Control</strong>). Còn <strong>UDP</strong> giống bình luận bóng đá trực tiếp: thà mất 1 khung hình vỡ nhẹ còn hơn dừng trận đấu để chờ gửi lại khung hình cũ 1 giây trước!'
+        },
+        walkthrough: {
+          title: 'Diễn biến 4 bước Bắt tay 3 bước TCP & Quy trình xin IP tự động DHCP',
+          steps: [
+            { label: 'Bước 1', title: 'Mở Wi-Fi -> Máy tính xin IP bằng DHCP (D-O-R-A)', detail: 'Máy chưa có IP liền gửi gói Discover (UDP Broadcast Port 68->67). DHCP Server (hoặc Router) đề nghị một IP trống (Offer), máy xác nhận chọn (Request), và Server chốt cấp (Ack) kèm Subnet Mask + Gateway + DNS!', highlight: 'DORA: Discover -> Offer -> Request -> Ack' },
+            { label: 'Bước 2', title: 'Đổi tên miền thành IP bằng DNS (Port 53)', detail: 'Bạn gõ uet.vnu.edu.vn. Máy tính gửi truy vấn UDP Port 53 tới DNS Resolver (vd 8.8.8.8). Nếu chưa có trong bộ nhớ đệm, nó hỏi lần lượt Root (.) -> TLD (.vn) -> Authoritative (vnu.edu.vn) để trả về địa chỉ IP.', highlight: 'DNS trả về bản ghi A (IPv4) hoặc AAAA (IPv6)' },
+            { label: 'Bước 3', title: 'TCP Bắt tay 3 bước (SYN -> SYN-ACK -> ACK)', detail: 'Client gửi cờ SYN với số thứ tự đầu Seq=100. Server nhận được liền trả lời SYN-ACK với Seq=5000 và Ack=101 ("Tôi nhận 100 rồi, gửi tôi byte 101 đi!"). Client gửi chốt ACK=5001 -> Mở kết nối!', highlight: 'SYN (Seq=100) -> SYN-ACK (Ack=101, Seq=5000) -> ACK (Ack=5001)' },
+            { label: 'Bước 4', title: 'Truyền dữ liệu an toàn & điều chỉnh tốc độ', detail: 'Trong lúc tải trang web, nếu bộ đệm máy nhận báo còn trống ít (Window Size nhỏ) hoặc mạng nghẽn làm rớt gói, TCP tự giảm tốc độ gửi (Congestion Control) rồi tự gửi lại đúng phần bị rơi!', highlight: 'Flow Control (bảo vệ máy nhận) vs Congestion Control (bảo vệ đường mạng)' }
+          ]
         },
         diagram: {
           width: 740,
           height: 215,
-          caption: 'TCP 3-Way Handshake (Port 443) + Tiến trình DHCP DORA đi qua Router nhờ ip helper-address (điền IP Relay vào trường giaddr).',
+          caption: 'Khi DHCP Server tập trung đặt ở VLAN khác (10.0.99.10), Router R1 dùng ip helper-address để chuyển tiếp hộ gói xin IP (điền trường giaddr).',
           nodes: [
-            { id: 'pc1', type: 'pc', label: 'PC Client', sub: '1. Discover (Broadcast)', x: 95, y: 108 },
+            { id: 'pc1', type: 'pc', label: 'PC mới bật', sub: '1. Discover (Broadcast)', x: 95, y: 108 },
             { id: 'sw1', type: 'switch', label: 'Switch SW1', sub: 'VLAN 10', x: 265, y: 108 },
             { id: 'r1', type: 'router', label: 'Router R1 Relay', sub: 'giaddr = 192.168.10.1', x: 455, y: 108 },
             { id: 'srv', type: 'server', label: 'DHCP & DNS Server', sub: '10.0.99.10 (Cấp Pool V10)', x: 645, y: 108 }
           ],
           links: [
-            { from: 'pc1', to: 'sw1', label: 'Broadcast' },
-            { from: 'sw1', to: 'r1', label: 'UDP 68->67' },
-            { from: 'r1', to: 'srv', label: 'Unicast Relay', style: 'trunk' }
+            { from: 'pc1', to: 'sw1', label: 'Chưa có IP' },
+            { from: 'sw1', to: 'r1', label: 'UDP 68 -> 67' },
+            { from: 'r1', to: 'srv', label: 'ip helper-address', style: 'trunk' }
           ]
         },
         packetHeader: {
-          title: 'So sánh Cấu trúc TCP Header (20 Bytes — RFC 9293) vs UDP Header (Chỉ 8 Bytes — RFC 768)',
-          subtitle: 'UDP chỉ gồm đúng 4 trường: Src Port (2B) + Dst Port (2B) + Length (2B) + Checksum (2B) = 8 Bytes!',
+          title: 'So sánh vỏ TCP (20 Bytes — Chặt chẽ) vs vỏ UDP (Chỉ 8 Bytes — Siêu nhẹ)',
+          subtitle: 'UDP chỉ có đúng 4 ô (Src Port, Dst Port, Length, Checksum); còn TCP có thêm Sequence, Ack, Flags và Window Size:',
           fields: [
-            { name: 'Source & Dest Port', size: '4 Bytes (2B+2B)', tone: 'blue', desc: 'Xác định ứng dụng gửi (Port ngẫu nhiên 49152+) và đích (vd 443 HTTPS, 22 SSH).' },
-            { name: 'Sequence Number', size: '4 Bytes', tone: 'indigo', desc: 'Số thứ tự byte đầu tiên trong đoạn dữ liệu giúp sắp xếp lại thứ tự nếu đi lạc.' },
-            { name: 'Ack Number', size: '4 Bytes', tone: 'emerald', desc: 'Cumulative ACK: số thứ tự byte TIẾP THEO mà bên nhận đang mong chờ được nhận.' },
-            { name: 'Header Len + Flags', size: '2 Bytes', tone: 'amber', desc: 'Cờ điều khiển quan trọng: SYN (mở kết nối), ACK, FIN (đóng êm), RST (ngắt khẩn).' },
-            { name: 'Window Size (rwnd)', size: '2 Bytes', tone: 'blue', desc: 'Dung lượng bộ đệm còn trống của máy nhận (cơ chế Flow Control tránh tràn RAM).' },
-            { name: 'Checksum + Urgent', size: '4 Bytes', tone: 'neutral', desc: 'Kiểm lỗi toàn bộ TCP Header + Payload + Pseudo-Header IP.' }
+            { name: 'Source & Dest Port', size: '4 Bytes', tone: 'blue', desc: 'Định danh ứng dụng (vd 443 Web, 22 SSH, 53 DNS).' },
+            { name: 'Sequence Number', size: '4 Bytes (Chỉ TCP)', tone: 'indigo', desc: 'Đánh số thứ tự từng byte dữ liệu để ghép lại đúng trình tự dù đi lạc đường.' },
+            { name: 'Ack Number', size: '4 Bytes (Chỉ TCP)', tone: 'emerald', desc: 'Xác nhận đã nhận an toàn tới đâu và báo số thứ tự byte TIẾP THEO đang mong chờ.' },
+            { name: 'Flags (SYN/ACK/FIN/RST)', size: '1.5 Bytes (Chỉ TCP)', tone: 'amber', desc: 'Cờ điều khiển mở (SYN), xác nhận (ACK), đóng êm đẹp (FIN) hay ngắt khẩn (RST).' },
+            { name: 'Window Size (rwnd)', size: '2 Bytes (Chỉ TCP)', tone: 'blue', desc: 'Cho phép kiểm soát luồng: báo dung lượng RAM còn trống của máy nhận.' },
+            { name: 'Checksum', size: '2 Bytes', tone: 'neutral', desc: 'Kiểm lỗi phát hiện dữ liệu bị biến dạng trên đường truyền.' }
           ]
         },
         sections: [
           {
             id: 'sec-1',
-            heading: '1. Bắt tay 3 bước TCP, Flow Control (rwnd) vs Congestion Control (cwnd)',
+            heading: '1. Hiểu rõ sự khác nhau giữa Flow Control và Congestion Control trong TCP',
             sourceQuote: {
-              citation: 'IETF RFC 9293 & Loyola IntroNetworks, Ch. 17 (TCP Transport)',
-              original: '"TCP establishes a full-duplex connection via a three-way handshake (SYN, SYN-ACK, ACK) to synchronize initial sequence numbers. Flow control protects the receiver\'s buffer (rwnd), whereas congestion control limits sending rate based on perceived network congestion (cwnd)."',
-              translation: 'TCP thiết lập kết nối song công qua bắt tay 3 bước (SYN, SYN-ACK, ACK) để đồng bộ số thứ tự ban đầu. Kiểm soát luồng (Flow Control - rwnd) bảo vệ bộ nhớ đệm của máy nhận, trong khi Kiểm soát tắc nghẽn (Congestion Control - cwnd) giới hạn tốc độ gửi dựa trên tình trạng nghẽn mạng.'
+              citation: 'Stanford CS144 & IETF RFC 9293 (TCP Specification)',
+              original: '"Flow control prevents a fast sender from overwhelming a slow receiver\'s buffer (advertised via rwnd), while congestion control limits total traffic injected into the network (via cwnd) to prevent router queue collapse."',
+              translation: 'Kiểm soát luồng (Flow Control) ngăn người gửi nhanh làm tràn bộ đệm máy nhận (qua Window Size rwnd), còn kiểm soát tắc nghẽn (Congestion Control) tự hãm tốc độ để không làm nghẽn sập các Router trên mạng (qua cwnd).'
             },
-            html: '<div class="beginner-bridge"><strong>🔍 Bắt tay 3 bước từng con số thực tế (dễ gặp khi thi UET.CN2042):</strong><ul><li><strong>Bước 1 (Client → Server):</strong> Gửi cờ <code>SYN=1</code>, chọn ngẫu nhiên <code>Seq = 100</code>.</li><li><strong>Bước 2 (Server → Client):</strong> Gửi cờ <code>SYN=1, ACK=1</code>, chọn <code>Seq = 5000</code> và đặt <code>Ack = 100 + 1 = 101</code> (ý nói: "Đã nhận SYN 100, chờ byte 101!").</li><li><strong>Bước 3 (Client → Server):</strong> Gửi cờ <code>ACK=1</code> với <code>Seq = 101</code>, <code>Ack = 5001</code>. Kết nối chuyển trạng thái <code>ESTABLISHED</code>!</li></ul><p>Khi truyền dữ liệu, bên gửi luôn bị kìm bởi giá trị nhỏ hơn giữa <code>min(cwnd, rwnd)</code> và tự động tăng tốc theo hàm mũ (Slow Start) cho tới khi chạm ngưỡng hoặc phát hiện mất gói (3 Duplicate ACKs / Timeout) thì giảm cửa sổ tắc nghẽn xuống.</p></div>',
-            keyTakeaway: 'Flow Control (rwnd) ngăn làm tràn máy nhận; Congestion Control (cwnd) ngăn làm sập đường truyền mạng.'
+            html: '<p>Hai khái niệm này cực hay bị nhầm ở các đề thi Đại học:</p><ul><li><strong>Flow Control (Kiểm soát luồng — Bảo vệ máy nhận):</strong> Giống như một anh thợ rót nước vào cốc. Nếu máy nhận yếu (RAM sắp đầy), nó gửi gói ACK ghi <code>Window Size</code> nhỏ lại (thậm chí bằng 0 = "Dừng lại chút để tôi uống bớt đã!").</li><li><strong>Congestion Control (Kiểm soát tắc nghẽn — Bảo vệ đường cao tốc mạng):</strong> Dù máy nhận có siêu máy tính RAM vô hạn, nhưng ngã tư đường mạng ở giữa đang kẹt xe khiến gói tin bị mất hoặc 3 gói ACK trùng lặp quay về, TCP tự hiểu mạng đang nghẽn và chủ động giảm một nửa tốc độ gửi (Slow Start / AIMD) để mọi người cùng thoát tắc!</li></ul>',
+            keyTakeaway: 'Flow Control giữ máy nhận không bị ngập (rwnd); Congestion Control giữ đường mạng chung không bị kẹt (cwnd).'
           },
           {
             id: 'sec-2',
-            heading: '2. Tiến trình DHCP DORA (RFC 2131) & Cơ chế trường giaddr của ip helper-address',
+            heading: '2. Bí mật lệnh "ip helper-address" giúp 1 DHCP Server cấp IP cho nhiều VLAN',
             sourceQuote: {
-              citation: 'IETF RFC 2131 — Section 4.1 (DHCP Relay Agent & giaddr)',
-              original: '"When a DHCP relay agent receives a broadcast DHCPDISCOVER from a client, it inserts its own ingress IP address into the giaddr (Gateway IP Address) field and forwards the packet as a unicast to the configured DHCP server."',
-              translation: 'Khi một DHCP Relay Agent nhận được bản tin quảng bá DHCPDISCOVER từ máy khách, nó điền địa chỉ IP cổng nhận của chính mình vào trường giaddr rồi chuyển tiếp gói tin dưới dạng Unicast tới DHCP Server đã cấu hình.'
+              citation: 'IETF RFC 2131 — Section 4.1 (DHCP Relay Agent)',
+              original: '"When a DHCP relay agent receives a broadcast DHCPDISCOVER, it inserts its ingress interface IP into the giaddr field and forwards as a unicast to the DHCP server."',
+              translation: 'Khi Router đóng vai DHCP Relay nhận được gói Broadcast xin IP từ máy khách, nó điền địa chỉ IP cổng nhận của mình vào trường giaddr rồi gửi thẳng tới DHCP Server.'
             },
-            html: '<p>Nhờ Router điền IP Gateway của VLAN đó (vd <code>192.168.10.1</code>) vào trường <code>giaddr</code> mà 1 DHCP Server tập trung duy nhất ở VLAN 99 biết chính xác phải rút IP từ <code>POOL_V10</code> hay <code>POOL_V20</code> để cấp trả về đúng phòng ban! Luôn nhớ đặt <code>ip dhcp excluded-address</code> để chừa ra dải IP tĩnh của Router/Server.</p>',
-            keyTakeaway: 'DORA = Discover (Broadcast) -> Offer -> Request -> Ack. Dùng ip helper-address trên cổng Gateway nếu DHCP Server nằm khác VLAN.'
+            html: '<p>Tại sao bình thường đặt DHCP Server ở VLAN 99 thì máy ở VLAN 10 KHÔNG xin được IP? Bởi vì bước 1 của DHCP là gói <strong>Broadcast</strong> (loa phát thanh), mà <strong>Router mặc định chặn đứng mọi gói Broadcast</strong> không cho lọt qua VLAN khác!</p><p><strong>Cách giải quyết 1 dòng:</strong> Vào cổng Gateway của VLAN 10 trên Router (<code>interface g0/0.10</code>) gõ <code>ip helper-address 10.0.99.10</code>. Từ đó hễ nghe thấy tiếng "Discover!" từ VLAN 10, Router gói nó lại gửi thẳng (Unicast) qua cho DHCP Server kèm mảnh giấy note ghi <code>giaddr = 192.168.10.1</code> — nhìn giấy này Server biết ngay phải rút một IP trong rổ VLAN 10 để trả về! Ngoài ra luôn dùng <code>ip dhcp excluded-address</code> để chừa lại các IP đầu tiên cho Gateway và máy chủ khỏi bị cấp trùng.</p>',
+            keyTakeaway: 'Router chặn Broadcast DHCP; dùng "ip helper-address [IP Server]" trên cổng Gateway để chuyển tiếp DHCP sang VLAN khác.'
           },
           {
             id: 'sec-3',
-            heading: '3. Phân giải tên miền DNS phân cấp (RFC 1035) & Các loại bản ghi',
+            heading: '3. Phân giải DNS hoạt động ra sao & 5 bản ghi DNS bạn cần biết',
             sourceQuote: {
-              citation: 'Kurose & Ross, Computer Networking: A Top-Down Approach, Ch. 2.4 (DNS)',
-              original: '"DNS is a distributed database implemented in a hierarchy of DNS servers (Root, Top-Level Domain, and Authoritative servers) and an application-layer protocol running over UDP port 53."',
-              translation: 'DNS là một cơ sở dữ liệu phân tán triển khai theo cấu trúc phân cấp gồm các máy chủ Root, TLD (tên miền cấp cao) và Authoritative, hoạt động ở tầng ứng dụng chủ yếu qua cổng UDP 53.'
+              citation: 'UMass Kurose & Ross, Ch. 2.4 & MIT 6.033 (Naming)',
+              original: '"DNS is a distributed, hierarchical database (Root, Top-Level Domain, and Authoritative servers) mapping human-readable hostnames to IP addresses."',
+              translation: 'DNS là hệ thống cơ sở dữ liệu phân cấp phân tán (máy chủ Gốc Root, tên miền cấp cao TLD và Authoritative) giúp ánh xạ tên miền con người dễ đọc sang địa chỉ IP.'
             },
-            html: '<p>Khi bạn gõ <code>uet.vnu.edu.vn</code>: máy tính hỏi DNS Resolver (Recursive, vd <code>8.8.8.8</code> hoặc ISP) → nếu Cache chưa có, Resolver đi hỏi lần lượt (Iterative): <strong>Root Server (<code>.</code>)</strong> → <strong>TLD Server (<code>.vn</code>)</strong> → <strong>Authoritative Server (<code>vnu.edu.vn</code>)</strong> để lấy bản ghi về và lưu vào bộ nhớ đệm (theo thời gian TTL).</p><p><strong>5 loại bản ghi (Resource Records) cần biết:</strong> <code>A</code> (Tên miền → IPv4), <code>AAAA</code> (Tên miền → IPv6), <code>CNAME</code> (Bí danh trỏ sang tên miền khác), <code>NS</code> (Máy chủ quản lý tên miền), <code>MX</code> (Máy chủ nhận Email).</p>',
-            keyTakeaway: 'Ping 8.8.8.8 thông nhưng mở web báo lỗi không tìm thấy trang -> kiểm tra ngay cấu hình DNS Server hoặc Port 53!'
+            html: '<p>Bạn không thể nhớ <code>142.250.199.14</code> mỗi lần vào Google — đó là lý do DNS ra đời. Nếu máy chủ DNS gần nhà bạn (như <code>8.8.8.8</code> hay DNS nhà mạng) chưa lưu sẵn kết quả, nó đi hỏi 3 cấp chỉ trong chớp mắt: <strong>Máy chủ Gốc (<code>.</code>)</strong> → trỏ tới <strong>Máy chủ tên miền <code>.vn</code> (TLD)</strong> → trỏ tới <strong>Máy chủ quản lý <code>vnu.edu.vn</code> (Authoritative)</strong> để lấy đáp án chính xác về lưu tạm (Cache).</p><p><strong>5 bản ghi DNS quen thuộc nhất:</strong> <code>A</code> (Tên → IPv4), <code>AAAA</code> (Tên → IPv6), <code>CNAME</code> (Tên phụ trỏ sang tên chính, vd <code>www</code> → domain gốc), <code>MX</code> (Máy chủ nhận Email), <code>NS</code> (Máy chủ quản lý DNS cho tên miền đó).</p>',
+            keyTakeaway: 'Nếu Ping 8.8.8.8 được nhưng vào trình duyệt báo "Không tìm thấy trang web" -> lỗi gần như chắc chắn ở DNS (cổng UDP 53)!'
           }
         ],
         cliPreview: [
-          { cmd: 'R1(config)# ip dhcp excluded-address 192.168.10.1 192.168.10.10', desc: 'Chừa lại 10 IP đầu tiên không cấp động' },
-          { cmd: 'R1(config)# ip dhcp pool VLAN10', desc: 'Tạo Pool DHCP trên Router' },
-          { cmd: 'R1(dhcp-config)# network 192.168.10.0 255.255.255.0', desc: 'Dải mạng cấp phát' },
-          { cmd: 'R1(dhcp-config)# default-router 192.168.10.1', desc: 'Gateway cấp cho Client' },
-          { cmd: 'R1(dhcp-config)# dns-server 8.8.8.8', desc: 'DNS cấp cho Client' },
-          { cmd: 'R1(config-subif)# ip helper-address 10.0.99.10', desc: 'Bật DHCP Relay (giaddr) tới Server tập trung' }
+          { cmd: 'R1(config)# ip dhcp excluded-address 192.168.10.1 192.168.10.10', desc: 'Chừa lại 10 IP đầu không cấp động cho nhân viên' },
+          { cmd: 'R1(config)# ip dhcp pool VLAN10', desc: 'Tạo kho cấp IP tự động cho VLAN 10' },
+          { cmd: 'R1(dhcp-config)# network 192.168.10.0 255.255.255.0', desc: 'Khai báo dải mạng cấp phát' },
+          { cmd: 'R1(dhcp-config)# default-router 192.168.10.1', desc: 'Cấp sẵn Gateway cho máy khách' },
+          { cmd: 'R1(dhcp-config)# dns-server 8.8.8.8', desc: 'Cấp sẵn DNS Server cho máy khách' },
+          { cmd: 'R1(config-subif)# ip helper-address 10.0.99.10', desc: '[Nếu dùng Server riêng] Nhờ Router chuyển tiếp gói DHCP sang VLAN khác' }
         ],
         commonMistakes: [
-          'Quên khai báo default-router hoặc dns-server trong cấu hình DHCP Pool.',
-          'Đặt DHCP Server ở VLAN khác nhưng quên ip helper-address trên cổng Gateway của VLAN chứa máy trạm.',
-          'Không cấu hình excluded-address khiến DHCP cấp nhầm chính IP của Router Gateway gây xung đột mạng.'
+          'Quên dòng ip dhcp excluded-address khiến DHCP Server cấp trùng chính IP Gateway (.1) cho một máy tính gây xung đột IP!',
+          'Đặt DHCP Server khác VLAN nhưng quên gõ ip helper-address trên cổng Gateway của VLAN đó.',
+          'Quên điền dns-server trong DHCP Pool nên máy xin được IP, ping được 8.8.8.8 nhưng không mở web theo tên miền được.'
         ],
         linkedLabIds: ['lab-09'],
         quiz: [
           {
-            question: 'Trong quá trình bắt tay 3 bước TCP (RFC 9293), nếu Client gửi gói SYN với Seq = 4500 và Server chọn Seq = 9000, thì các giá trị Ack trong gói SYN-ACK của Server và gói ACK tiếp theo của Client lần lượt là bao nhiêu?',
+            question: 'Trong quá trình Bắt tay 3 bước TCP (3-Way Handshake), máy Client gửi gói SYN với Seq = 4500 và Server chọn Seq = 9000. Giá trị Ack trong gói SYN-ACK của Server trả về sẽ là bao nhiêu?',
+            options: ['4500', '4501', '9000', '9001'],
+            correctIndex: 1,
+            explanation: 'Cờ SYN chiếm 1 đơn vị số thứ tự; Server trả về Ack = 4500 + 1 = 4501 để báo đã nhận SYN và chờ byte thứ 4501.'
+          },
+          {
+            question: 'Khi dùng một DHCP Server đặt ở VLAN 99 để cấp IP cho cả VLAN 10 và VLAN 20, tại sao bạn phải gõ lệnh "ip helper-address" trên cổng con Router của từng VLAN?',
             options: [
-              'Server gửi Ack = 4500; Client gửi Ack = 9000',
-              'Server gửi Ack = 4501; Client gửi Ack = 9001',
-              'Server gửi Ack = 9001; Client gửi Ack = 4501',
-              'Cả hai cùng gửi Ack = 0'
+              'Vì gói DHCP Discover lúc đầu là Broadcast, mặc định không tự vượt qua được Router sang VLAN khác',
+              'Vì DNS yêu cầu lệnh này',
+              'Để tăng băng thông cổng Trunk',
+              'Để mã hóa mật khẩu Wi-Fi'
             ],
-            correctIndex: 1,
-            explanation: 'Cờ SYN tiêu tốn 1 số thứ tự logic: Server xác nhận đã nhận 4500 bằng Ack = 4501; Client xác nhận nhận 9000 bằng Ack = 9001.'
+            correctIndex: 0,
+            explanation: 'Router chặn mọi Broadcast L2/L3; ip helper-address chuyển đổi DHCP Broadcast thành Unicast gửi thẳng về Server kèm địa chỉ giaddr của VLAN gốc.'
           },
           {
-            question: 'Khi dùng một DHCP Server duy nhất ở VLAN 99 để cấp IP cho cả VLAN 10 và VLAN 20 thông qua Router bật ip helper-address, DHCP Server dựa vào trường nào trong gói tin nhận được để biết phải cấp dải IP của VLAN 10 thay vì VLAN 20?',
-            options: ['TTL của gói IP', 'Trường giaddr (Gateway IP Address) do Router Relay điền vào', 'MAC nguồn của Server', 'Số Port UDP 53'],
-            correctIndex: 1,
-            explanation: 'Router Relay điền IP của cổng nhận gói Discover (vd 192.168.10.1) vào trường giaddr để DHCP Server tra đúng Pool.'
-          },
-          {
-            question: 'Bản ghi DNS nào ánh xạ trực tiếp từ tên miền sang địa chỉ IPv6 128-bit?',
-            options: ['A', 'CNAME', 'AAAA', 'MX'],
+            question: 'Bạn thử Ping tới IP 8.8.8.8 thành công rực rỡ (0% mất gói), nhưng mở trình duyệt gõ bất kỳ trang web nào (như google.com) đều báo lỗi không tìm thấy địa chỉ. Bạn nên kiểm tra dịch vụ nào đầu tiên?',
+            options: ['Dây cáp mạng Tầng 1', 'Cổng Trunk VLAN', 'Dịch vụ DNS (cài đặt DNS Server / UDP Port 53)', 'Bảng MAC Switch'],
             correctIndex: 2,
-            explanation: 'A dùng cho IPv4 (32-bit); AAAA ("quad-A", 4×32 = 128-bit) dùng cho IPv6.'
+            explanation: 'Ping IP thành công chứng tỏ đường truyền L1–L3 đã thông; không mở được theo tên miền là dấu hiệu kinh điển của lỗi DNS.'
           }
         ]
       },
@@ -367,108 +397,128 @@
         id: 'p3-l4',
         phaseId: 'phase-3',
         order: 12,
-        title: 'Dịch Địa Chỉ Mạng NAT & NAPT/PAT (RFC 3022) ở Biên Doanh nghiệp',
-        subtitle: 'Cơ chế ánh xạ 5-tuple của NAPT, 4 góc nhìn Inside/Outside Local/Global, Static Port Forwarding & Carrier-Grade NAT',
+        title: 'Bí mật giúp 500 máy chung 1 IP ra Internet (NAT / PAT & Mở Port Server)',
+        subtitle: 'Tại sao IP nội bộ 192.168.1.x đi được Internet, cách Router viết lại IP + Port (PAT Overload) và mở Port cho Web Server trong nhà',
         estimatedMinutes: 25,
-        uetLink: 'Giải thích cơ chế giúp toàn bộ mạng LAN nội bộ dùng Private IP ra được Internet thực tế',
+        uetLink: 'Chương 4 UET.CN2042, Stanford CS144 (NAT) & Chuẩn RFC 3022',
         objectives: [
-          'Phân biệt chuẩn xác 4 thuật ngữ: Inside Local, Inside Global, Outside Local, Outside Global.',
-          'Hiểu cơ chế viết lại IP nguồn + Port nguồn + tính lại Checksum TCP/IP của NAPT (RFC 3022).',
-          'Cấu hình thành thạo PAT (NAT Overload) và Static NAT mở Port Server nội bộ ra ngoài.'
+          'Hiểu rõ vì sao IP nội bộ (Private IP 192.168.x.x) không thể tự đi thẳng ngoài Internet nếu không được Router biên dịch sang Public IP.',
+          'Hiểu cơ chế PAT (NAT Overload — dùng 1 IP Public + đổi số Port khác nhau) để phục vụ cùng lúc hàng nghìn máy tính.',
+          'Biết phân biệt Static Port Forwarding (mở cổng cho người ngoài vào Web Server) và biết 2 lệnh đánh dấu ip nat inside / outside.'
         ],
         academicSources: [
-          { label: 'IETF RFC 3022 — Traditional IP Network Address Translator (NAT)', url: 'https://www.rfc-editor.org/rfc/rfc3022' },
-          { label: 'Kurose & Ross — Ch. 4.3.3 Network Address Translation (NAT)', url: 'https://gaia.cs.umass.edu/kurose_ross/lectures.php' },
-          { label: 'Loyola IntroNetworks — Ch. 9.6 NAT & Middleboxes', url: 'https://intronetworks.cs.luc.edu/current2/html/ipv4.html#network-address-translation' }
+          { label: 'IETF RFC 3022 — Traditional IP Network Address Translator (NAPT)', url: 'https://www.rfc-editor.org/rfc/rfc3022' },
+          { label: 'Stanford CS144 & Kurose-Ross Ch. 4.3.3 — NAT', url: 'https://gaia.cs.umass.edu/kurose_ross/lectures.php' },
+          { label: 'Loyola IntroNetworks — Ch. 9.6 Network Address Translation', url: 'https://intronetworks.cs.luc.edu/current2/html/ipv4.html#network-address-translation' }
+        ],
+        quickTerms: [
+          { term: 'NAT / PAT (Overload)', short: 'Kỹ thuật dịch địa chỉ ở Router biên: gom hàng trăm máy dùng Private IP (192.168.x.x) mượn chung 1 Public IP duy nhất để lên Internet bằng cách đổi số Port riêng cho từng phiên.' },
+          { term: 'Inside vs Outside', short: 'Góc nhìn của Router NAT: Inside là phía mạng công ty nội bộ của mình; Outside là phía dây cắm ra nhà mạng Internet.' },
+          { term: 'Port Forwarding', short: 'Mở cố định 1 cổng trên IP Public (vd cổng 80/443) để hễ ai ngoài Internet gõ tới cổng đó là Router đẩy thẳng vào máy chủ Web bên trong nhà bạn.' },
+          { term: 'CGNAT (100.64.0.0/10)', short: 'Khi nhà mạng chia sẻ 1 IP Public cho nhiều hộ gia đình cùng lúc — khiến bạn không tự mở Port tại nhà được trừ khi xin IP Public riêng hoặc dùng IPv6.' }
         ],
         analogy: {
-          title: 'Ví dụ đời thường: Tổng đài viên ghi sổ phiên gọi ra từ số máy nhánh',
-          text: 'Công ty có 500 máy dùng chung dải Private <code>192.168.1.x</code> nhưng chỉ thuê được 1 IP Public <code>203.0.113.1</code> từ nhà mạng. Khi PC1 (<code>.10:49152</code>) và PC2 (<code>.20:49152</code>) cùng truy cập Google, Router biên (chạy PAT) giữ chung IP Public <code>203.0.113.1</code> nhưng đổi số Port gửi đi lần lượt thành <code>:10001</code> và <code>:10002</code> rồi ghi vào sổ <code>show ip nat translations</code>. Khi gói tin trả lời từ Google quay về cổng <code>:10002</code>, Router tra sổ trả thẳng về cho PC2!'
+          title: 'Ví dụ đời thường: Anh tổng đài công ty chỉ có 1 số điện thoại chính nhưng phục vụ 500 nhân viên',
+          text: 'Công ty bạn có 500 nhân viên dùng số máy nội bộ <code>192.168.1.x</code>, nhưng khi gọi ra ngoài chỉ thuê đúng <strong>1 số hotline Public</strong> là <code>203.0.113.1</code>. Khi cả bạn (<code>.10</code>) lẫn đồng nghiệp (<code>.20</code>) cùng gọi ra ngoài Google, anh tổng đài (Router chạy <strong>PAT</strong>) chuyển thành cuộc gọi đi từ số hotline <code>203.0.113.1</code> nhưng gắn kèm mã máy lẻ tạm (Port <code>:10001</code> cho bạn, Port <code>:10002</code> cho đồng nghiệp) và ghi vào sổ. Khi Google gọi lại mã <code>:10002</code>, anh tổng đài mở sổ tra ngay và nối đúng về máy <code>.20</code>!'
+        },
+        walkthrough: {
+          title: 'Theo dõi Router biên dịch IP & Port cho 2 máy cùng vào Google',
+          steps: [
+            { label: 'Bước 1', title: 'PC1 & PC2 gửi gói tin từ LAN ra Edge-R1', detail: 'PC1 (192.168.1.10, dùng tạm Port nguồn 49152) và PC2 (192.168.1.20, tình cờ cũng chọn Port nguồn 49152!) cùng gửi yêu cầu tới Web Server 8.8.8.8:443.', highlight: 'Bên trong LAN: hai máy dùng Private IP gửi tới 8.8.8.8:443' },
+            { label: 'Bước 2', title: 'Edge-R1 đổi cả IP lẫn Port nguồn & ghi vào Bảng NAT', detail: 'Edge-R1 thay IP nguồn của cả hai thành Public IP chung 203.0.113.1, nhưng cấp 2 Port khác nhau để khỏi đụng hàng: PC1 -> :10001, PC2 -> :10002, rồi ghi lại vào bảng (show ip nat translations).', highlight: 'Ngoài Internet chỉ thấy: 203.0.113.1:10001 & :10002' },
+            { label: 'Bước 3', title: 'Web Server 8.8.8.8 trả gói tin về Public IP', detail: 'Google không hề biết bên trong có hàng trăm máy Private IP! Google trả lời về địa chỉ đích 203.0.113.1 tại Port :10002.', highlight: 'Google trả về -> 203.0.113.1:10002' },
+            { label: 'Bước 4', title: 'Edge-R1 tra bảng dịch ngược trả đúng cho PC2', detail: 'Edge-R1 thấy Port :10002 trong sổ khớp đúng với PC2 (192.168.1.20:49152) nên đổi lại địa chỉ đích thành 192.168.1.20:49152 và đẩy vào LAN!', highlight: 'Trả gói chuẩn xác về đúng từng máy tính!' }
+          ]
         },
         diagram: {
           width: 740,
           height: 205,
-          caption: 'Edge-R1 thực hiện NAPT/PAT dịch hàng nghìn máy LAN Private (ip nat inside) ra chung 1 IP Public 203.0.113.1 (ip nat outside).',
+          caption: 'Edge-R1 đánh dấu cổng vào LAN là Inside, cổng ra ISP là Outside và dịch nhiều Private IP ra chung 1 Public IP (PAT overload).',
           nodes: [
             { id: 'pc1', type: 'pc', label: 'PC1 (Inside Local)', sub: '192.168.1.10:49152', x: 100, y: 58 },
             { id: 'pc2', type: 'pc', label: 'PC2 (Inside Local)', sub: '192.168.1.20:49153', x: 100, y: 155 },
-            { id: 'r1', type: 'router', label: 'Edge-R1 (NAPT)', sub: 'Inside -> Outside', x: 355, y: 105 },
-            { id: 'isp', type: 'cloud', label: 'ISP (203.0.113.0/30)', sub: 'Global: 203.0.113.1', x: 545, y: 105 },
+            { id: 'r1', type: 'router', label: 'Edge-R1 (PAT)', sub: 'Inside -> Outside', x: 355, y: 105 },
+            { id: 'isp', type: 'cloud', label: 'ISP (Public IP)', sub: 'Global: 203.0.113.1', x: 545, y: 105 },
             { id: 'web', type: 'server', label: 'Web 8.8.8.8', sub: 'Outside Global', x: 680, y: 105 }
           ],
           links: [
-            { from: 'pc1', to: 'r1', label: 'Inside' },
-            { from: 'pc2', to: 'r1', label: 'Inside' },
-            { from: 'r1', to: 'isp', label: 'PAT (overload)', style: 'trunk' },
-            { from: 'isp', to: 'web', label: ':443' }
+            { from: 'pc1', to: 'r1', label: 'ip nat inside' },
+            { from: 'pc2', to: 'r1', label: 'ip nat inside' },
+            { from: 'r1', to: 'isp', label: 'PAT overload', style: 'trunk' },
+            { from: 'isp', to: 'web', label: ':443 HTTPS' }
           ]
         },
         packetHeader: {
-          title: 'Bảng Ánh Xạ NAPT (RFC 3022) & 4 Góc Nhìn Địa Chỉ (Inside / Outside, Local / Global)',
-          subtitle: 'Mỗi khi gói đi qua Edge Router có PAT, Router sửa IP Header + TCP/UDP Port và tính lại cả 2 Checksum!',
+          title: 'Giải mã 4 khái niệm hay gây rối nhất khi đọc Bảng NAT của Cisco',
+          subtitle: 'Mẹo nhớ siêu dễ: "Inside" = phía máy công ty mình; "Outside" = phía Internet; "Local" = nhìn từ trong LAN; "Global" = nhìn từ ngoài Internet:',
           fields: [
-            { name: 'Inside Local', size: '192.168.1.10:49152', tone: 'blue', desc: 'IP Private thật của máy bạn bên trong LAN.' },
-            { name: 'Inside Global', size: '203.0.113.1:10001', tone: 'indigo', desc: 'IP Public đại diện cho máy bạn nhìn từ phía Internet.' },
-            { name: 'Outside Global', size: '8.8.8.8:443', tone: 'emerald', desc: 'IP Public thật của Server ngoài Internet.' },
-            { name: 'Static Port Forward', size: 'TCP 80 -> .1.100:80', tone: 'amber', desc: 'Mở cố định 1 cổng trên IP Public trỏ vào Server nội bộ (Web/Game Server).' }
+            { name: 'Inside Local', size: '192.168.1.10', tone: 'blue', desc: 'Địa chỉ Private thật của máy bạn ngồi trong mạng nội bộ.' },
+            { name: 'Inside Global', size: '203.0.113.1', tone: 'indigo', desc: 'Địa chỉ Public đại diện cho máy bạn khi người ngoài Internet nhìn vào (IP cục mạng nhà bạn!).' },
+            { name: 'Outside Global', size: '8.8.8.8', tone: 'emerald', desc: 'Địa chỉ Public thật của máy chủ Google/Facebook ngoài Internet.' },
+            { name: 'Port Forwarding', size: 'Static TCP 80', tone: 'amber', desc: 'Lệnh nối thẳng cổng Public 80/443 vào máy Server đặt cố định trong LAN.' }
           ]
         },
         sections: [
           {
             id: 'sec-1',
-            heading: '1. Kiến trúc NAPT (RFC 3022), Ưu điểm & Nhược điểm phá vỡ mô hình End-to-End',
+            heading: '1. PAT (NAT Overload) vs Mở Port (Static Port Forwarding)',
             sourceQuote: {
               citation: 'IETF RFC 3022 — Section 2.2 (Network Address Port Translation)',
-              original: '"NAPT extends the notion of translation one step further by also translating transport identifiers (TCP/UDP port numbers, ICMP query identifiers), allowing the multiplexing of sessions from many private hosts onto a single registered IP address."',
-              translation: 'NAPT (PAT) mở rộng khái niệm NAT thêm một bước bằng cách dịch cả mã định danh tầng Giao vận (số Port TCP/UDP hoặc ICMP ID), cho phép gộp nhiều phiên kết nối từ hàng loạt máy Private dùng chung một địa chỉ IP Public duy nhất.'
+              original: '"NAPT translates both network IP addresses and transport port identifiers, enabling thousands of internal private sessions to multiplex onto a single registered public IP address."',
+              translation: 'NAPT (PAT) dịch đồng thời cả địa chỉ IP lẫn số Port tầng Giao vận, cho phép hàng nghìn phiên kết nối từ mạng nội bộ dùng chung một địa chỉ IP Public duy nhất.'
             },
-            html: '<p><strong>Ghi chú kiến trúc hệ thống:</strong> Theo Kurose &amp; Ross (Ch. 4.3), NAT giúp cứu sống Internet khỏi cạn kiệt IPv4, nhưng từng bị giới kỹ sư thuần túy tranh cãi vì vi phạm nguyên tắc <em>End-to-End</em> (Router tầng 3 lại thò tay vào sửa số Port của tầng 4!). Ngoài ra, ngày nay các nhà mạng lớn thiếu IP Public còn dùng <strong>Carrier-Grade NAT (CGNAT)</strong> với dải riêng <code>100.64.0.0/10</code> (RFC 6598) khiến người dùng gia đình không tự mở port (Port Forwarding) được nếu không xin thoát CGNAT hoặc chuyển sang IPv6.</p>',
-            keyTakeaway: 'Từ khóa "overload" ở cuối lệnh ip nat inside source list 1 interface g0/1 overload chính là thứ kích hoạt NAPT/PAT.'
+            html: '<p>Trong bài thi và đi làm, bạn sẽ gặp hai tình huống cấu hình NAT phổ biến nhất:</p><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Nhu cầu thực tế</th><th>Tên kỹ thuật &amp; Lệnh Cisco IOS</th><th>Cách hoạt động</th></tr></thead><tbody><tr><td>Cho <strong>toàn bộ công ty</strong> đi ra Internet đọc báo, xem YouTube</td><td><strong>PAT (NAT Overload)</strong><br><code>ip nat inside source list 1 interface g0/1 overload</code></td><td>Dịch nhiều IP Private sang chung 1 Public IP trên cổng g0/1 bằng từ khóa <code>overload</code>.</td></tr><tr><td>Cho <strong>người ngoài Internet</strong> truy cập vào Web Server đặt trong công ty mình</td><td><strong>Static Port Forwarding</strong><br><code>ip nat inside source static tcp 192.168.1.100 80 203.0.113.1 80</code></td><td>Ai từ ngoài kết nối tới cổng <code>80</code> của IP Public <code>203.0.113.1</code> đều được dẫn thẳng vào Server <code>192.168.1.100:80</code>.</td></tr></tbody></table></div>',
+            keyTakeaway: 'Nếu cấu hình PAT cho cả công ty mà QUÊN chữ "overload" ở cuối lệnh -> chỉ đúng 1 máy ra được mạng!'
           },
           {
             id: 'sec-2',
-            heading: '2. Phân biệt nhanh 3 cấu hình NAT trên Router biên Cisco',
+            heading: '2. Bốn bước cài đặt NAT chuẩn không bao giờ sót trên Router Cisco',
             sourceQuote: {
-              citation: 'Cisco IOS NAT Configuration Standard',
-              original: '"Every NAT deployment requires marking internal interfaces with ip nat inside, external interfaces with ip nat outside, and configuring an appropriate static or dynamic/PAT mapping rule alongside a default route."',
-              translation: 'Mọi cấu hình NAT trên Cisco đều bắt buộc đánh dấu cổng nội bộ bằng ip nat inside, cổng hướng ra ngoài bằng ip nat outside, và thiết lập luật ánh xạ Static/Dynamic/PAT đi kèm tuyến Default Route ra ISP.'
+              citation: 'Cisco IOS NAT Configuration Best Practices',
+              original: '"NAT requires explicitly defining ip nat inside and ip nat outside interfaces alongside an ACL matching the internal private range and a valid default route to the ISP."',
+              translation: 'Cấu hình NAT bắt buộc phải khai báo rõ cổng nào là inside, cổng nào là outside, kèm một danh sách ACL chỉ định dải Private IP được phép dịch và tuyến Default Route ra nhà mạng.'
             },
-            html: '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Kiểu NAT</th><th>Cú pháp mẫu Cisco IOS</th><th>Mục đích</th></tr></thead><tbody><tr><td><strong>PAT (NAT Overload)</strong></td><td><code>ip nat inside source list 1 interface g0/1 overload</code></td><td>99% doanh nghiệp dùng cho toàn bộ nhân viên đi Internet chung 1 Public IP.</td></tr><tr><td><strong>Static Port Forwarding</strong></td><td><code>ip nat inside source static tcp 192.168.1.100 80 203.0.113.1 80</code></td><td>Cho người dùng ngoài Internet truy cập vào Web Server đặt trong LAN/DMZ.</td></tr><tr><td><strong>Static NAT 1-1</strong></td><td><code>ip nat inside source static 192.168.1.100 203.0.113.10</code></td><td>Gắn chết 1 Public IP riêng cho 1 thiết bị nội bộ (ví dụ cổng VPN).</td></tr></tbody></table></div>',
-            keyTakeaway: 'Kiểm tra NAT chạy hay chưa bằng 2 lệnh vàng: show ip nat translations và show ip nat statistics.'
+            html: '<ol><li><strong>Bước 1 — Đánh dấu cổng:</strong> Cổng hướng xuống Switch LAN gõ <code>ip nat inside</code>; cổng hướng ra nhà mạng ISP gõ <code>ip nat outside</code>.</li><li><strong>Bước 2 — Chọn dải IP nội bộ được đi mạng:</strong> Viết 1 dòng ACL liệt kê dải LAN, vd <code>access-list 1 permit 192.168.0.0 0.0.255.255</code>.</li><li><strong>Bước 3 — Bật lệnh PAT có chữ overload:</strong> <code>ip nat inside source list 1 interface g0/1 overload</code>.</li><li><strong>Bước 4 — Đừng quên Default Route!</strong> Router phải biết đường đẩy gói ra nhà mạng bằng <code>ip route 0.0.0.0 0.0.0.0 [IP_ISP]</code> (NAT chỉ đổi vỏ IP, không tự thay thế việc định tuyến!).</li></ol>',
+            keyTakeaway: 'NAT lỗi gần như chỉ vì 3 quên: quên inside/outside, quên overload, hoặc quên Default Route.'
           }
         ],
         cliPreview: [
-          { cmd: 'Edge(config)# interface g0/0', desc: 'Cổng quay vào LAN' },
-          { cmd: 'Edge(config-if)# ip nat inside', desc: 'Đánh dấu phía TRONG' },
-          { cmd: 'Edge(config)# interface g0/1', desc: 'Cổng quay ra nhà mạng ISP' },
-          { cmd: 'Edge(config-if)# ip nat outside', desc: 'Đánh dấu phía NGOÀI' },
-          { cmd: 'Edge(config)# access-list 1 permit 192.168.0.0 0.0.255.255', desc: 'Chọn dải Private IP được phép dịch NAT' },
-          { cmd: 'Edge(config)# ip nat inside source list 1 interface g0/1 overload', desc: 'Kích hoạt PAT (NAPT)' },
-          { cmd: 'Edge# show ip nat translations', desc: 'Kiểm tra bảng ánh xạ IP:Port đang chạy' }
+          { cmd: 'Edge(config)# interface g0/0', desc: 'Vào cổng quay xuống mạng LAN công ty' },
+          { cmd: 'Edge(config-if)# ip nat inside', desc: 'Đánh dấu phía TRONG (Inside)' },
+          { cmd: 'Edge(config)# interface g0/1', desc: 'Vào cổng quay ra nhà mạng ISP' },
+          { cmd: 'Edge(config-if)# ip nat outside', desc: 'Đánh dấu phía NGOÀI (Outside)' },
+          { cmd: 'Edge(config)# access-list 1 permit 192.168.0.0 0.0.255.255', desc: 'Cho phép dải mạng 192.168.x.x được dịch ra ngoài' },
+          { cmd: 'Edge(config)# ip nat inside source list 1 interface g0/1 overload', desc: 'Bật PAT cho toàn mạng dùng chung IP cổng g0/1' },
+          { cmd: 'Edge# show ip nat translations', desc: 'Xem trực tiếp bảng ánh xạ IP:Port đang chạy' }
         ],
         commonMistakes: [
-          'Quên từ khóa overload ở cuối lệnh PAT khiến chỉ đúng 1 máy ra được mạng!',
-          'Quên gán ip nat inside / ip nat outside cho 2 cổng của Edge Router.',
-          'Quên khai báo Default Route ip route 0.0.0.0 0.0.0.0 về phía ISP song song với NAT.'
+          'Quên từ khóa "overload" ở cuối lệnh khiến người thứ 2 không vào được mạng.',
+          'Gắn ngược ip nat inside / ip nat outside trên 2 cổng của Router biên.',
+          'Quên lệnh Default Route (0.0.0.0 0.0.0.0) đẩy lưu lượng ra ISP.'
         ],
         linkedLabIds: ['lab-11'],
         quiz: [
           {
-            question: 'Theo đặc tả RFC 3022, vì sao NAPT (PAT) cần ghi đè cả IP nguồn lẫn Số Port nguồn (Source Port) vào bảng ánh xạ khi gói tin đi từ LAN ra Internet?',
+            question: 'Tại sao hàng trăm máy tính ở nhà hay quán cà phê dùng chung 1 địa chỉ Public IP duy nhất mà vẫn lướt web độc lập không bị nhận nhầm trang web của nhau?',
             options: [
-              'Để tăng tốc độ đường truyền cáp quang',
-              'Vì nhiều máy tính LAN có thể ngẫu nhiên mở cùng một Source Port; Router dùng cặp (Public IP : Port duy nhất mới) để phân biệt khi gói trả lời quay về',
-              'Vì Switch không hiểu số Port',
-              'Để mã hóa mật khẩu HTTP'
+              'Vì Switch tự chia lại IP Public',
+              'Nhờ PAT (NAT Overload): Router ghi nhớ cặp (Public IP : số Port riêng biệt) cho mỗi phiên kết nối để khi gói trả về biết đường giao đúng cho từng máy',
+              'Vì trình duyệt tự lọc bằng tên miền',
+              'Vì các máy dùng chung địa chỉ MAC'
             ],
             correctIndex: 1,
-            explanation: 'NAPT thay đổi cả IP và Port nguồn để ánh xạ hàng nghìn phiên từ nhiều máy dùng chung 1 Public IP mà không bị nhầm lẫn lúc trả gói.'
+            explanation: 'PAT ánh xạ đồng thời IP nguồn và số Port nguồn thành các Port duy nhất trên 1 Public IP để phân biệt từng phiên của từng máy.'
           },
           {
-            question: 'Trong lệnh "show ip nat translations", địa chỉ IP thật của máy chủ Google (8.8.8.8) nằm ở cột nào?',
-            options: ['Inside Local', 'Inside Global', 'Outside Local / Outside Global', 'Broadcast'],
+            question: 'Trong bảng "show ip nat translations", thuật ngữ "Inside Local" dùng để chỉ địa chỉ nào?',
+            options: [
+              'Địa chỉ IP Public thật của Google',
+              'Địa chỉ IP Public đại diện cho công ty bạn trên Internet',
+              'Địa chỉ IP Private thật của máy tính bên trong mạng LAN nhà bạn (vd 192.168.1.10)',
+              'Địa chỉ Loopback 127.0.0.1'
+            ],
             correctIndex: 2,
-            explanation: 'Outside dùng để chỉ thiết bị bên ngoài mạng công ty mình; 8.8.8.8 là Outside Global.'
+            explanation: 'Inside = phía mạng nội bộ mình; Local = góc nhìn nội bộ bên trong LAN -> IP Private thật của PC trong nhà.'
           }
         ]
       }

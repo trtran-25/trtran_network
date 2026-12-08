@@ -3,16 +3,43 @@
   window.NetEng = window.NetEng || {};
 
   window.NetEng.AcademicCatalog = {
-    intro: 'Toàn bộ lý thuyết cốt lõi trong ứng dụng này được đối chiếu và trích dẫn trực tiếp từ các giáo trình Đại học Mở (Open Textbooks), bài giảng miễn phí của Giáo sư đại học và chuẩn kỹ thuật gốc IETF RFC / IEEE 802. Phần tự viết chỉ đóng vai trò "cầu nối" giải thích dễ hiểu, trực quan hóa sơ đồ và gắn vào thực hành Cisco Packet Tracer cho sinh viên UET-VNU CN8.',
+    intro: 'Toàn bộ kiến thức trong khóa học được tổng hợp, đối chiếu và đơn giản hóa cho người mới bắt đầu từ các giáo trình đại học mở hàng đầu thế giới (UC Berkeley CS168, Stanford CS144, MIT 6.033, UMass Kurose-Ross, Princeton/Arizona Peterson & Davie, Loyola IntroNetworks, UCLouvain CNP3) và các chuẩn kỹ thuật gốc IETF RFC / IEEE 802.',
     sources: [
+      {
+        id: 'berkeley-cs168',
+        title: 'CS168 — Introduction to the Internet: Architecture and Protocols',
+        author: 'GS. Scott Shenker & GS. Sylvia Ratnasamy — UC Berkeley',
+        license: 'Open Textbook miễn phí (textbook.cs168.io)',
+        url: 'https://textbook.cs168.io/',
+        uetNote: 'Giáo trình trực quan nổi tiếng nhất của ĐH UC Berkeley giúp người mới hiểu sâu "tại sao Internet được thiết kế như vậy": Phân tầng, Định tuyến LPM/OSPF/BGP, Kiểm soát tắc nghẽn TCP và DNS.',
+        usedIn: ['Phase 1 (Bài 1.1, 1.2, 1.4)', 'Phase 2 (Bài 2.4)', 'Phase 3 (Bài 3.1, 3.2, 3.3)', 'Phase 4 (Bài 4.2)']
+      },
+      {
+        id: 'stanford-cs144',
+        title: 'CS144 — Introduction to Computer Networking',
+        author: 'GS. Nick McKeown & GS. Keith Winstein — Stanford University',
+        license: 'Open Course Materials & GitHub Labs miễn phí',
+        url: 'https://cs144.github.io/',
+        uetNote: 'Môn mạng nhập môn nổi tiếng của ĐH Stanford dạy từ cấu trúc từng byte gói tin thực tế, ARP, IP Forwarding (Longest Prefix Match), NAT/PAT tới cơ chế truyền tin cậy TCP Sliding Window.',
+        usedIn: ['Phase 1 (Bài 1.2, 1.3)', 'Phase 2 (Bài 2.1)', 'Phase 3 (Bài 3.1, 3.3, 3.4)']
+      },
+      {
+        id: 'mit-6033',
+        title: '6.033 — Computer System Engineering (Networking, Naming & Security)',
+        author: 'MIT Department of EECS — MIT OpenCourseWare',
+        license: 'CC BY-NC-SA 4.0 (MIT OpenCourseWare miễn phí)',
+        url: 'https://ocw.mit.edu/courses/6-033-computer-system-engineering-spring-2018/',
+        uetNote: 'Khóa học kỹ thuật hệ thống kinh điển của ĐH MIT: dạy tư duy Mô-đun (Modularity), Nguyên lý Đầu-Cuối (End-to-End Argument), Đặt tên DNS và Kiến trúc Bảo mật mạng.',
+        usedIn: ['Phase 1 (Bài 1.1, 1.2)', 'Phase 3 (Bài 3.3)', 'Phase 4 (Bài 4.1, 4.2, 4.3)']
+      },
       {
         id: 'kurose-ross',
         title: 'Computer Networking: A Top-Down Approach (Companion Site & Wireshark Labs)',
         author: 'GS. Jim Kurose (UMass Amherst) & GS. Keith Ross (NYU)',
-        license: 'Miễn phí toàn bộ Video Lectures & Wireshark Labs',
+        license: 'Miễn phí toàn bộ Companion Site & Wireshark Labs',
         url: 'https://gaia.cs.umass.edu/kurose_ross/',
-        uetNote: 'Giáo trình chuẩn mà môn UET.CN2042 (Mạng máy tính) tại ĐH Công nghệ – ĐHQGHN dùng làm khung tham chiếu chính. Các bài lab Wireshark giúp soi từng bit gói tin HTTP, DNS, TCP, IP, 802.11.',
-        usedIn: ['Phase 1 (Bài 1.1)', 'Phase 3 (Bài 3.2, 3.3, 3.4)', 'Phase 4 (Bài 4.2)']
+        uetNote: 'Giáo trình chuẩn mà môn UET.CN2042 (Mạng máy tính) tại ĐH Công nghệ – ĐHQGHN dùng làm khung tham chiếu chính. Mạnh về công thức 4 độ trễ, TCP, DHCP/DNS và 802.11.',
+        usedIn: ['Phase 1 (Bài 1.1)', 'Phase 3 (Bài 3.1–3.4)', 'Phase 4 (Bài 4.2)']
       },
       {
         id: 'systems-approach',
@@ -20,8 +47,8 @@
         author: 'Larry L. Peterson & Bruce S. Davie',
         license: 'CC BY 4.0 (Mã nguồn mở trên GitHub & Web)',
         url: 'https://book.systemsapproach.org/',
-        uetNote: 'Giáo trình kinh điển dạy kiến trúc hệ thống mạng từ nguyên lý thiết kế tầng liên kết (Direct Links), Internetworking, Định tuyến, Giao vận tới Bảo mật.',
-        usedIn: ['Phase 1 (Bài 1.1, 1.2)', 'Phase 2 (Bài 2.1, 2.4)', 'Phase 3 (Bài 3.1)', 'Phase 4 (Bài 4.2)']
+        uetNote: 'Giáo trình kinh điển dạy kiến trúc hệ thống mạng từ nguyên lý thiết kế tầng liên kết, Ethernet Switch Backward Learning, Định tuyến OSPF đến Giao vận.',
+        usedIn: ['Phase 1 (Bài 1.1, 1.2)', 'Phase 2 (Bài 2.1, 2.2, 2.4)', 'Phase 3 (Bài 3.1, 3.2)', 'Phase 4 (Bài 4.2)']
       },
       {
         id: 'intronetworks',
@@ -29,7 +56,7 @@
         author: 'GS. Peter L. Dordal — Loyola University Chicago',
         license: 'Creative Commons Open Textbook (HTML & PDF miễn phí)',
         url: 'https://intronetworks.cs.luc.edu/current2/html/',
-        uetNote: 'Cuốn sách có phần giải thích cực kỳ chi tiết và trực quan về Ethernet, Switching, Spanning Tree, VLAN 802.1Q, IPv4/Subnetting, OSPF/BGP và TCP.',
+        uetNote: 'Cuốn sách có phần giải thích cực kỳ cặn kẽ và trực quan cho sinh viên mới về Ethernet, VLAN 802.1Q, Spanning Tree, IPv4/Subnetting, OSPF/BGP và bảo mật tường lửa.',
         usedIn: ['Phase 1 (Bài 1.3, 1.4)', 'Phase 2 (Bài 2.1–2.4)', 'Phase 3 (Bài 3.1–3.3)', 'Phase 4 (Bài 4.1)']
       },
       {
@@ -38,7 +65,7 @@
         author: 'GS. Olivier Bonaventure — UCLouvain (Bỉ)',
         license: 'CC BY-SA 3.0 (Open Book)',
         url: 'https://www.computer-networking.info/',
-        uetNote: 'Mạnh về mô hình dịch vụ tầng, cơ chế truyền tin tin cậy, định tuyến và cấu trúc khung/gói tin chuẩn xác.',
+        uetNote: 'Giáo trình mở của ĐH UCLouvain rất mạnh về mô hình dịch vụ phân tầng, đóng gói PDU, giao thức tin cậy và định tuyến.',
         usedIn: ['Phase 1 (Bài 1.2)', 'Phase 3 (Bài 3.2, 3.3)']
       },
       {
@@ -74,7 +101,7 @@
         author: 'Jeremy McDowell',
         license: 'Miễn phí 100% trên YouTube & Web (kèm Anki flashcards)',
         url: 'https://www.jeremysitlab.com/',
-        uetNote: 'Bộ bài giảng ôn thi chứng chỉ quốc tế Cisco CCNA 200-301 được cộng đồng kỹ sư mạng toàn cầu đánh giá hay nhất để luyện đề sau khi học xong App này.',
+        uetNote: 'Bộ bài giảng ôn thi chứng chỉ quốc tế Cisco CCNA 200-301 được cộng đồng kỹ sư mạng toàn cầu đánh giá cao để luyện đề sau khi học xong App này.',
         usedIn: ['Phase 2–4 & Luyện thi CCNA (Bài 4.4)']
       }
     ]
