@@ -469,13 +469,13 @@
     var challengeCards = CHALLENGES.map(function (ch) {
       var passed = Boolean(ch.check(sandbox.devices) || (state.iosChallenges && state.iosChallenges[ch.id]));
       return (
-        '<div class="card card-compact" style="margin-bottom:10px;border-left:4px solid ' + (passed ? 'var(--success)' : 'var(--accent)') + ';">' +
+        '<div class="card card-compact" style="margin-bottom:10px;border-color:' + (passed ? 'rgba(22,163,74,0.45)' : 'var(--border-color)') + ';">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
             '<strong style="font-size:13.5px;">' + escapeHtml(ch.title) + '</strong>' +
-            '<span class="badge ' + (passed ? 'badge-green' : 'badge-neutral') + '">' + (passed ? 'Hoàn thành (+80 XP)' : 'Chưa xong') + '</span>' +
+            '<span class="badge ' + (passed ? 'badge-green' : '') + '">' + (passed ? 'Hoàn thành (+80 XP)' : 'Chưa xong') + '</span>' +
           '</div>' +
           '<p style="font-size:13px;color:var(--text-secondary);margin:6px 0;">' + escapeHtml(ch.desc) + '</p>' +
-          '<details style="font-size:12.5px;"><summary style="cursor:pointer;color:var(--accent);font-weight:600;">Xem gợi ý lệnh</summary><code style="display:block;margin-top:6px;padding:6px 8px;">' + escapeHtml(ch.hint) + '</code></details>' +
+          '<details style="font-size:12.5px;"><summary style="cursor:pointer;color:var(--accent);font-weight:500;">Xem gợi ý lệnh</summary><code style="display:block;margin-top:6px;padding:6px 8px;">' + escapeHtml(ch.hint) + '</code></details>' +
         '</div>'
       );
     }).join('');
@@ -497,7 +497,7 @@
       '<div class="ios-sandbox-grid">' +
         '<div class="ios-terminal">' +
           '<div class="cli-block-header">' +
-            '<div class="cli-dots"><span class="cli-dot" style="background:#ef4444;"></span><span class="cli-dot" style="background:#f59e0b;"></span><span class="cli-dot" style="background:#22c55e;"></span><span style="margin-left:8px;color:#e2e8f0;font-weight:700;">' + escapeHtml(sandbox.activeDevice + ' — ' + dev.hostname) + ' Console</span></div>' +
+            '<span style="color:#e5e7eb;font-weight:600;">' + escapeHtml(sandbox.activeDevice + ' — ' + dev.hostname) + ' Console</span>' +
             '<span style="font-size:12px;">Gõ ? để xem lệnh hỗ trợ</span>' +
           '</div>' +
           '<div id="ios-screen" class="ios-screen">' + escapeHtml(dev.log.join('\n')) + '</div>' +

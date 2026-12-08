@@ -192,14 +192,14 @@
 
       resultHtml = (
         '<div class="stats-grid" style="margin-top:16px;">' +
-          '<div class="stat-card"><div class="stat-label">Network ID (Địa chỉ mạng)</div><div class="stat-value" style="font-size:20px;color:var(--accent);">' + res.netStr + '/' + res.prefix + '</div><div class="stat-sub">IP đầu tiên của khối (không gán PC)</div></div>' +
-          '<div class="stat-card"><div class="stat-label">Broadcast IP (Quảng bá)</div><div class="stat-value" style="font-size:20px;color:var(--warning);">' + res.bcastStr + '</div><div class="stat-sub">IP cuối cùng của khối (không gán PC)</div></div>' +
-          '<div class="stat-card"><div class="stat-label">Dải Host Dùng Được</div><div class="stat-value" style="font-size:16px;color:var(--success);">' + res.firstHostStr + '<br>→ ' + res.lastHostStr + '</div><div class="stat-sub">Tổng: <strong>' + res.usableHosts.toLocaleString('vi-VN') + '</strong> máy</div></div>' +
-          '<div class="stat-card"><div class="stat-label">Wildcard Mask (OSPF / ACL)</div><div class="stat-value" style="font-size:20px;color:var(--purple);">' + res.wildcardStr + '</div><div class="stat-sub">Mask: <code>' + res.maskStr + '</code></div></div>' +
+          '<div class="stat-card"><div class="stat-label">Network ID (Địa chỉ mạng)</div><div class="stat-value" style="font-size:19px;color:var(--accent);">' + res.netStr + '/' + res.prefix + '</div><div class="stat-sub">IP đầu tiên của khối (không gán PC)</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Broadcast IP (Quảng bá)</div><div class="stat-value" style="font-size:19px;">' + res.bcastStr + '</div><div class="stat-sub">IP cuối cùng của khối (không gán PC)</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Dải Host Dùng Được</div><div class="stat-value" style="font-size:15.5px;">' + res.firstHostStr + ' → ' + res.lastHostStr + '</div><div class="stat-sub">Tổng: <strong>' + res.usableHosts.toLocaleString('vi-VN') + '</strong> máy</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Wildcard Mask (OSPF / ACL)</div><div class="stat-value" style="font-size:19px;">' + res.wildcardStr + '</div><div class="stat-sub">Mask: <code>' + res.maskStr + '</code></div></div>' +
         '</div>' +
         '<div class="card card-compact" style="margin-bottom:14px;">' +
-          '<strong>Phân loại IP:</strong> <span class="badge badge-blue">' + escapeHtml(res.ipType) + '</span>' +
-          '<p style="margin:10px 0 4px;font-size:13.5px;color:var(--text-secondary);"><strong>Mạng bit nhị phân 32-bit</strong> (<span style="color:var(--accent);font-weight:700;">Xanh = ' + res.prefix + ' bit Mạng</span> | <span style="color:var(--warning);font-weight:700;">Cam = ' + (32 - res.prefix) + ' bit Host</span>):</p>' +
+          '<strong>Phân loại IP:</strong> <span class="badge">' + escapeHtml(res.ipType) + '</span>' +
+          '<p style="margin:10px 0 4px;font-size:13.5px;color:var(--text-secondary);"><strong>Cấu trúc nhị phân 32-bit</strong> (<span style="color:var(--accent);font-weight:600;">Xanh = ' + res.prefix + ' bit Mạng</span> | <span style="color:var(--text-muted);font-weight:600;">Xám = ' + (32 - res.prefix) + ' bit Host</span>):</p>' +
           binaryHtml +
         '</div>' +
         '<div class="analogy-box" style="margin:0;">' +

@@ -3,6 +3,7 @@
   window.NetEng = window.NetEng || {};
 
   var Auth, CloudConfig, State, UETData, AcademicCatalog, Phases, AllLessons, AllLabs, Cheatsheet, Glossary;
+  var SIDEBAR_STORAGE_KEY = 'uet_neteng_sidebar_collapsed';
 
   var viewState = {
     labDifficultyFilter: 'Tất cả',
@@ -10,27 +11,32 @@
     uetTab: 'overview',
     cheatCategory: 'Tất cả',
     cheatQuery: '',
+    lessonTab: 'theory',
+    activeLessonId: '',
+    labTab: 'setup',
+    activeLabId: '',
     quizSelection: {},
-    authTab: 'login', // login | register | profile | cloud
+    authTab: 'login',
     authError: '',
-    regColor: '#0284c7'
+    regColor: '#2563eb'
   };
 
   var ICONS = {
-    home: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
-    graduation: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
-    book: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
-    network: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>',
-    library: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
-    calc: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/></svg>',
-    terminal: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
-    glossary: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
-    rocket: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>',
-    search: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-    sun: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
-    moon: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-    save: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
-    ext: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
+    panel: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>',
+    home: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    graduation: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+    book: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    network: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>',
+    library: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+    calc: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/></svg>',
+    terminal: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+    glossary: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    rocket: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>',
+    search: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    sun: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
+    moon: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    save: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+    ext: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
   };
 
   function escapeHtml(str) {
@@ -90,14 +96,21 @@
   }
 
   // ============================================================================
-  // Cisco-Style Vector Topology SVG & Protocol Header Visualizers
+  // Calm Architectural Vector Topology & Editorial Helper Components
   // ============================================================================
   function renderTopologySVG(diag, title) {
     if (!diag || !Array.isArray(diag.nodes)) return '';
     var w = diag.width || 720;
     var h = diag.height || 220;
     var nodeMap = {};
-    diag.nodes.forEach(function (n) { nodeMap[n.id] = n; });
+    var minX = 0, minY = 0, maxX = w, maxY = h;
+    diag.nodes.forEach(function (n) {
+      nodeMap[n.id] = n;
+      minX = Math.min(minX, n.x - 72);
+      maxX = Math.max(maxX, n.x + 72);
+      minY = Math.min(minY, n.y - 40);
+      maxY = Math.max(maxY, n.y + 68);
+    });
 
     var linksSvg = (diag.links || []).map(function (lnk) {
       var a = nodeMap[lnk.from];
@@ -105,15 +118,15 @@
       if (!a || !b) return '';
       var isTrunk = lnk.style === 'trunk';
       var isDashed = lnk.style === 'dashed';
-      var stroke = isTrunk ? '#0284c7' : (isDashed ? '#d97706' : '#64748b');
-      var strokeW = isTrunk ? 3.5 : 2;
-      var dash = isDashed ? 'stroke-dasharray="6,5"' : '';
+      var stroke = isTrunk ? 'var(--accent)' : 'var(--border-strong)';
+      var strokeW = isTrunk ? 2.6 : 1.7;
+      var dash = isDashed ? 'stroke-dasharray="5,5"' : '';
       var mx = (a.x + b.x) / 2;
-      var my = (a.y + b.y) / 2 - 7;
-      var lblWidth = Math.max(66, String(lnk.label || '').length * 6.4 + 14);
+      var my = (a.y + b.y) / 2;
+      var lblWidth = Math.max(66, String(lnk.label || '').length * 6.5 + 18);
       var lbl = lnk.label ? (
-        '<rect x="' + (mx - lblWidth / 2) + '" y="' + (my - 11) + '" width="' + lblWidth + '" height="16" rx="4" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="0.9" />' +
-        '<text x="' + mx + '" y="' + (my + 1) + '" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--text-secondary)">' + escapeHtml(lnk.label) + '</text>'
+        '<rect x="' + (mx - lblWidth / 2) + '" y="' + (my - 10) + '" width="' + lblWidth + '" height="19" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="1" />' +
+        '<text x="' + mx + '" y="' + (my + 3) + '" text-anchor="middle" font-size="10.6" font-weight="600" fill="var(--text-secondary)">' + escapeHtml(lnk.label) + '</text>'
       ) : '';
       return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + stroke + '" stroke-width="' + strokeW + '" ' + dash + ' />' + lbl;
     }).join('');
@@ -122,52 +135,55 @@
       var shape = '';
       if (n.type === 'router') {
         shape =
-          '<circle cx="' + n.x + '" cy="' + n.y + '" r="22" fill="#0369a1" stroke="#38bdf8" stroke-width="2.2" />' +
-          '<path d="M' + (n.x - 10) + ' ' + n.y + 'h20M' + n.x + ' ' + (n.y - 10) + 'v20" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>' +
-          '<circle cx="' + n.x + '" cy="' + n.y + '" r="3.5" fill="#38bdf8"/>';
+          '<circle cx="' + n.x + '" cy="' + n.y + '" r="21" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="2" />' +
+          '<path d="M' + (n.x - 9) + ' ' + n.y + 'h18M' + n.x + ' ' + (n.y - 9) + 'v18" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>' +
+          '<circle cx="' + n.x + '" cy="' + n.y + '" r="3" fill="var(--accent)"/>';
       } else if (n.type === 'switch') {
         shape =
-          '<rect x="' + (n.x - 24) + '" y="' + (n.y - 15) + '" width="48" height="30" rx="6" fill="#4338ca" stroke="#818cf8" stroke-width="2.2" />' +
-          '<path d="M' + (n.x - 13) + ' ' + (n.y - 5) + 'h24m-4-3l4 3-4 3M' + (n.x + 13) + ' ' + (n.y + 5) + 'h-24m4-3l-4 3 4 3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+          '<rect x="' + (n.x - 23) + '" y="' + (n.y - 15) + '" width="46" height="30" rx="7" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="2" />' +
+          '<path d="M' + (n.x - 12) + ' ' + (n.y - 5) + 'h22m-3-3l3 3-3 3M' + (n.x + 12) + ' ' + (n.y + 5) + 'h-22m3-3l-3 3 3 3" stroke="var(--accent)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
       } else if (n.type === 'server') {
         shape =
-          '<rect x="' + (n.x - 17) + '" y="' + (n.y - 20) + '" width="34" height="40" rx="5" fill="#047857" stroke="#34d399" stroke-width="2" />' +
-          '<line x1="' + (n.x - 10) + '" y1="' + (n.y - 10) + '" x2="' + (n.x + 10) + '" y2="' + (n.y - 10) + '" stroke="#a7f3d0" stroke-width="2"/>' +
-          '<line x1="' + (n.x - 10) + '" y1="' + n.y + '" x2="' + (n.x + 10) + '" y2="' + n.y + '" stroke="#a7f3d0" stroke-width="2"/>' +
-          '<circle cx="' + (n.x - 7) + '" cy="' + (n.y + 10) + '" r="2" fill="#34d399"/>';
+          '<rect x="' + (n.x - 17) + '" y="' + (n.y - 19) + '" width="34" height="38" rx="6" fill="var(--bg-surface)" stroke="var(--text-secondary)" stroke-width="1.8" />' +
+          '<line x1="' + (n.x - 9) + '" y1="' + (n.y - 9) + '" x2="' + (n.x + 9) + '" y2="' + (n.y - 9) + '" stroke="var(--text-secondary)" stroke-width="1.8"/>' +
+          '<line x1="' + (n.x - 9) + '" y1="' + n.y + '" x2="' + (n.x + 9) + '" y2="' + n.y + '" stroke="var(--text-secondary)" stroke-width="1.8"/>' +
+          '<circle cx="' + (n.x - 6) + '" cy="' + (n.y + 10) + '" r="2" fill="var(--accent)"/>';
       } else if (n.type === 'cloud') {
         shape =
-          '<ellipse cx="' + n.x + '" cy="' + n.y + '" rx="32" ry="20" fill="#334155" stroke="#94a3b8" stroke-width="2" />' +
-          '<text x="' + n.x + '" y="' + (n.y + 4) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">CLOUD</text>';
+          '<ellipse cx="' + n.x + '" cy="' + n.y + '" rx="34" ry="20" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.8" />' +
+          '<text x="' + n.x + '" y="' + (n.y + 4) + '" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--text-secondary)">CLOUD</text>';
       } else if (n.type === 'firewall') {
         shape =
-          '<rect x="' + (n.x - 20) + '" y="' + (n.y - 18) + '" width="40" height="36" rx="6" fill="#be123c" stroke="#fda4af" stroke-width="2" />' +
-          '<path d="M' + n.x + ' ' + (n.y - 10) + 'l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10v-6z" fill="none" stroke="#fff" stroke-width="1.8"/>';
+          '<rect x="' + (n.x - 19) + '" y="' + (n.y - 17) + '" width="38" height="34" rx="7" fill="var(--bg-surface)" stroke="var(--text-primary)" stroke-width="1.8" />' +
+          '<path d="M' + n.x + ' ' + (n.y - 9) + 'l8 3.5v5.5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9v-5.5z" fill="none" stroke="var(--accent)" stroke-width="1.8"/>';
       } else if (n.type === 'ap') {
         shape =
-          '<circle cx="' + n.x + '" cy="' + n.y + '" r="20" fill="#6d28d9" stroke="#a78bfa" stroke-width="2" />' +
-          '<path d="M' + (n.x - 9) + ' ' + (n.y - 3) + 'a12 12 0 0 1 18 0M' + (n.x - 5) + ' ' + (n.y + 2) + 'a7 7 0 0 1 10 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
-          '<circle cx="' + n.x + '" cy="' + (n.y + 8) + '" r="2.2" fill="#fff"/>';
+          '<circle cx="' + n.x + '" cy="' + n.y + '" r="19" fill="var(--bg-surface)" stroke="var(--text-secondary)" stroke-width="1.8" />' +
+          '<path d="M' + (n.x - 8) + ' ' + (n.y - 3) + 'a11 11 0 0 1 16 0M' + (n.x - 5) + ' ' + (n.y + 2) + 'a6 6 0 0 1 10 0" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>' +
+          '<circle cx="' + n.x + '" cy="' + (n.y + 8) + '" r="2" fill="var(--accent)"/>';
       } else {
         shape =
-          '<rect x="' + (n.x - 19) + '" y="' + (n.y - 16) + '" width="38" height="26" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="2" />' +
-          '<rect x="' + (n.x - 14) + '" y="' + (n.y - 11) + '" width="28" height="16" rx="2" fill="#38bdf8" fill-opacity="0.25" />' +
-          '<path d="M' + (n.x - 8) + ' ' + (n.y + 15) + 'h16" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>';
+          '<rect x="' + (n.x - 19) + '" y="' + (n.y - 15) + '" width="38" height="25" rx="5" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.8" />' +
+          '<rect x="' + (n.x - 14) + '" y="' + (n.y - 10) + '" width="28" height="15" rx="2" fill="var(--bg-subtle)" />' +
+          '<path d="M' + (n.x - 8) + ' ' + (n.y + 15) + 'h16" stroke="var(--border-strong)" stroke-width="2.2" stroke-linecap="round"/>';
       }
 
       return (
         '<g>' +
           shape +
-          '<text x="' + n.x + '" y="' + (n.y + 34) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">' + escapeHtml(n.label) + '</text>' +
-          (n.sub ? '<text x="' + n.x + '" y="' + (n.y + 47) + '" text-anchor="middle" font-size="10" fill="var(--text-muted)">' + escapeHtml(n.sub) + '</text>' : '') +
+          '<text x="' + n.x + '" y="' + (n.y + 34) + '" text-anchor="middle" font-size="11.8" font-weight="700" fill="var(--text-primary)">' + escapeHtml(n.label) + '</text>' +
+          (n.sub ? '<text x="' + n.x + '" y="' + (n.y + 49) + '" text-anchor="middle" font-size="10.4" fill="var(--text-muted)">' + escapeHtml(n.sub) + '</text>' : '') +
         '</g>'
       );
     }).join('');
 
+    var vbW = Math.round(maxX - minX);
+    var vbH = Math.round(maxY - minY);
+
     return (
       '<div class="topology-box">' +
-        '<div class="topology-header"><span>' + escapeHtml(title || 'Sơ đồ Topology trực quan') + '</span><span class="badge badge-blue">Vector Topology</span></div>' +
-        '<svg class="topology-svg" viewBox="0 0 ' + w + ' ' + (h + 24) + '" role="img" aria-label="Sơ đồ mạng">' +
+        '<div class="topology-header"><span>' + escapeHtml(title || 'Sơ đồ mạng minh họa') + '</span><span class="badge">Topology</span></div>' +
+        '<svg class="topology-svg" viewBox="' + Math.round(minX) + ' ' + Math.round(minY) + ' ' + vbW + ' ' + vbH + '" role="img" aria-label="Sơ đồ mạng">' +
           linksSvg + nodesSvg +
         '</svg>' +
         (diag.caption ? '<div class="topology-caption">' + escapeHtml(diag.caption) + '</div>' : '') +
@@ -178,9 +194,8 @@
   function renderPacketHeader(ph) {
     if (!ph || !Array.isArray(ph.fields)) return '';
     var fieldsHtml = ph.fields.map(function (f) {
-      var tone = f.tone ? 'tone-' + f.tone : 'tone-neutral';
       return (
-        '<div class="packet-field ' + tone + '">' +
+        '<div class="packet-field">' +
           '<div class="packet-field-top"><span>' + escapeHtml(f.name) + '</span><span class="packet-field-size">' + escapeHtml(f.size) + '</span></div>' +
           '<div class="packet-field-desc">' + escapeHtml(f.desc) + '</div>' +
         '</div>'
@@ -199,11 +214,16 @@
   function renderAcademicQuote(sq) {
     if (!sq) return '';
     return (
-      '<div class="academic-quote">' +
-        '<div class="academic-quote-header"><span>📚 Trích dẫn học thuật gốc: ' + escapeHtml(sq.citation) + '</span></div>' +
-        '<p class="academic-quote-orig">' + escapeHtml(sq.original) + '</p>' +
-        '<p class="academic-quote-vi"><strong>Diễn giải tiếng Việt:</strong> ' + escapeHtml(sq.translation) + '</p>' +
-      '</div>'
+      '<blockquote class="academic-quote">' +
+        '<div class="academic-quote-header">Theo chuẩn giáo trình: ' + escapeHtml(sq.citation) + '</div>' +
+        '<p class="academic-quote-vi">' + escapeHtml(sq.translation) + '</p>' +
+        (sq.original ? (
+          '<details class="academic-orig-toggle">' +
+            '<summary>Xem nguyên văn tiếng Anh (Original Quote)</summary>' +
+            '<p class="academic-quote-orig">' + escapeHtml(sq.original) + '</p>' +
+          '</details>'
+        ) : '') +
+      '</blockquote>'
     );
   }
 
@@ -212,9 +232,9 @@
     var rawToCopy = commands.map(function (c) { return c.cmd; }).join('\n');
     var linesHtml = commands.map(function (c) {
       return (
-        '<div class="cli-line-row">' +
-          '<span class="cli-cmd">' + escapeHtml(c.cmd) + '</span>' +
-          '<span class="cli-desc"># ' + escapeHtml(c.desc) + '</span>' +
+        '<div class="cli-item">' +
+          (c.desc ? '<div class="cli-desc"># ' + escapeHtml(c.desc) + '</div>' : '') +
+          '<div class="cli-cmd">' + escapeHtml(c.cmd) + '</div>' +
         '</div>'
       );
     }).join('');
@@ -222,8 +242,8 @@
     return (
       '<div class="cli-block">' +
         '<div class="cli-block-header">' +
-          '<div class="cli-dots"><span class="cli-dot" style="background:#ef4444;"></span><span class="cli-dot" style="background:#f59e0b;"></span><span class="cli-dot" style="background:#22c55e;"></span><span style="margin-left:8px;font-weight:600;color:#cbd5e1;">' + escapeHtml(label || 'Cisco IOS CLI') + '</span></div>' +
-          '<button class="cli-copy-btn" data-copy="' + escapeHtml(rawToCopy) + '">Copy lệnh</button>' +
+          '<span style="font-weight:600;color:#e5e7eb;">' + escapeHtml(label || 'Cisco IOS CLI') + '</span>' +
+          '<button class="cli-copy-btn" data-copy="' + escapeHtml(rawToCopy) + '">Sao chép</button>' +
         '</div>' +
         '<div class="cli-lines">' + linesHtml + '</div>' +
       '</div>'
@@ -244,7 +264,7 @@
     document.getElementById('sidebar-progress-fill').style.width = stats.overallPercent + '%';
     document.getElementById('sidebar-progress-text').textContent = stats.overallPercent + '% hoàn thành • ' + stats.xp + ' XP';
 
-    document.getElementById('topbar-xp').textContent = '⚡ ' + stats.xp + ' XP';
+    document.getElementById('topbar-xp').textContent = stats.xp + ' XP';
 
     var themeBtn = document.getElementById('theme-toggle');
     if (themeBtn) {
@@ -255,24 +275,23 @@
       backupBtn.innerHTML = ICONS.save + ' <span class="hide-sm">JSON</span>';
     }
 
-    // Update Topbar User Identity Chip
     var avatar = document.getElementById('user-avatar-circle');
     var nameEl = document.getElementById('user-chip-name');
     var dotEl = document.getElementById('user-sync-dot');
     var lblEl = document.getElementById('user-sync-label');
     if (avatar && nameEl && dotEl && lblEl) {
-      avatar.style.background = user.avatarColor || '#64748b';
+      avatar.style.background = user.avatarColor || '#6b7280';
       avatar.textContent = Auth.getInitials(user.displayName || 'K');
-      nameEl.textContent = Auth.isGuest() ? 'Khách (Đăng nhập)' : user.displayName;
+      nameEl.textContent = Auth.isGuest() ? 'Khách' : user.displayName;
       dotEl.className = 'sync-dot';
       if (user.mode === 'supabase') {
         dotEl.classList.add(user.syncStatus || 'synced');
-        lblEl.textContent = user.syncStatus === 'syncing' ? 'Đang đồng bộ Cloud...' : (user.syncStatus === 'error' ? 'Lỗi đồng bộ Cloud' : '☁️ Đã đồng bộ Cloud');
+        lblEl.textContent = user.syncStatus === 'syncing' ? 'Đang đồng bộ...' : (user.syncStatus === 'error' ? 'Lỗi Cloud' : 'Đã đồng bộ Cloud');
       } else if (user.mode === 'local') {
         dotEl.classList.add('local');
-        lblEl.textContent = user.cohort || 'Đã lưu trên máy';
+        lblEl.textContent = user.cohort || 'Lưu trên máy';
       } else {
-        lblEl.textContent = 'Chưa tạo tài khoản';
+        lblEl.textContent = 'Đăng nhập / Lưu';
       }
     }
 
@@ -287,7 +306,7 @@
   }
 
   // ============================================================================
-  // User Auth & Cloud Sync Modal
+  // User Auth & Cloud Sync Modal (Preserved 100%)
   // ============================================================================
   function openAuthModal(defaultTab) {
     if (defaultTab) viewState.authTab = defaultTab;
@@ -324,14 +343,14 @@
       if (localAccounts.length > 0) {
         savedListHtml = (
           '<div style="margin-bottom:14px;">' +
-            '<div style="font-size:12.5px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Tài khoản đã lưu trên trình duyệt này (bấm để chọn nhanh):</div>' +
+            '<div style="font-size:12.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Tài khoản đã lưu trên trình duyệt này (bấm để chọn nhanh):</div>' +
             '<div class="account-switcher-list">' +
               localAccounts.map(function (acc) {
                 return (
                   '<div class="account-row" data-pick-id="' + escapeHtml(acc.identifier) + '">' +
                     '<span class="user-avatar-circle" style="background:' + escapeHtml(acc.avatarColor) + ';">' + escapeHtml(Auth.getInitials(acc.displayName)) + '</span>' +
                     '<div style="flex:1;"><div style="font-weight:700;font-size:13.5px;">' + escapeHtml(acc.displayName) + '</div><div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(acc.identifier) + ' • ' + escapeHtml(acc.cohort) + '</div></div>' +
-                    '<span class="badge badge-blue">Chọn</span>' +
+                    '<span class="badge">Chọn</span>' +
                   '</div>'
                 );
               }).join('') +
@@ -342,7 +361,7 @@
 
       body = (
         '<div style="font-size:13.2px;color:var(--text-secondary);margin-bottom:12px;">' +
-          (isCloud ? '☁️ Đang bật chế độ <strong>Cloud Supabase</strong>: nhập Email và Mật khẩu để đồng bộ xuyên thiết bị.' : '💾 Đang ở chế độ <strong>Tài khoản trên trình duyệt</strong> (lưu tách biệt theo từng user bằng SHA-256 + Salt). Muốn đồng bộ qua Internet khi deploy web, cấu hình ở tab <em>Cloud Web</em>.') +
+          (isCloud ? 'Đang bật chế độ <strong>Cloud Supabase</strong>: nhập Email và Mật khẩu để đồng bộ xuyên thiết bị.' : 'Đang ở chế độ <strong>Tài khoản trên trình duyệt</strong> (lưu tách biệt theo từng user bằng SHA-256 + Salt). Muốn đồng bộ qua Internet khi deploy web, cấu hình ở tab <em>Cloud Web</em>.') +
         '</div>' +
         savedListHtml +
         '<form id="auth-login-form">' +
@@ -372,9 +391,9 @@
       var syncCode = Auth.exportSyncCode();
       body = (
         '<div class="card card-compact" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;">' +
-          '<span class="user-avatar-circle" style="width:42px;height:42px;font-size:15px;background:' + escapeHtml(user.avatarColor) + ';">' + escapeHtml(Auth.getInitials(user.displayName)) + '</span>' +
+          '<span class="user-avatar-circle" style="width:40px;height:40px;font-size:14px;background:' + escapeHtml(user.avatarColor) + ';">' + escapeHtml(Auth.getInitials(user.displayName)) + '</span>' +
           '<div style="flex:1;">' +
-            '<div style="font-weight:700;font-size:15.5px;">' + escapeHtml(user.displayName) + '</div>' +
+            '<div style="font-weight:700;font-size:15px;">' + escapeHtml(user.displayName) + '</div>' +
             '<div style="font-size:12.5px;color:var(--text-muted);">ID: <code>' + escapeHtml(user.userId) + '</code> • Chế độ: <strong>' + escapeHtml(user.mode.toUpperCase()) + '</strong></div>' +
           '</div>' +
           (!isGuest ? '<button id="auth-logout-btn" class="btn btn-danger-outline btn-sm">Đăng xuất</button>' : '') +
@@ -411,20 +430,19 @@
           '<div class="form-group"><label class="form-label">Supabase Anon Public Key</label><input id="cfg-sb-key" class="form-input" value="' + escapeHtml(cfg.supabaseAnonKey) + '" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
             '<button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình Cloud</button>' +
-            (user.mode === 'supabase' ? '<button type="button" id="cloud-sync-now-btn" class="btn btn-secondary btn-sm">☁️ Đồng bộ ngay</button>' : '') +
+            (user.mode === 'supabase' ? '<button type="button" id="cloud-sync-now-btn" class="btn btn-secondary btn-sm">Đồng bộ ngay</button>' : '') +
             '<button type="button" id="cloud-clear-btn" class="btn btn-secondary btn-sm">Xóa cấu hình Cloud</button>' +
           '</div>' +
         '</form>' +
         '<div>' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:13px;">SQL tạo bảng + Row-Level Security (chạy 1 lần trong Supabase SQL Editor):</strong><button id="copy-sql-btn" class="btn btn-secondary btn-sm">Copy SQL</button></div>' +
-          '<pre style="background:#0b1120;color:#e2e8f0;padding:12px;border-radius:9px;font-size:11.8px;overflow-x:auto;margin:0;"><code>' + escapeHtml(CloudConfig.SUPABASE_SETUP_SQL) + '</code></pre>' +
+          '<pre style="background:var(--terminal-bg);color:var(--terminal-text);padding:12px;border-radius:8px;font-size:11.8px;overflow-x:auto;margin:0;border:1px solid var(--terminal-border);"><code>' + escapeHtml(CloudConfig.SUPABASE_SETUP_SQL) + '</code></pre>' +
         '</div>'
       );
     }
 
     container.innerHTML = tabButtons + errHtml + body;
 
-    // Bind events
     container.querySelectorAll('[data-authtab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         viewState.authTab = btn.getAttribute('data-authtab');
@@ -568,7 +586,7 @@
     if (cloudSyncNowBtn) {
       cloudSyncNowBtn.addEventListener('click', async function () {
         var ok = await Auth.syncNow();
-        showToast(ok ? '☁️ Đã đồng bộ lên Cloud thành công!' : 'Đồng bộ Cloud thất bại — kiểm tra mạng hoặc bảng SQL.');
+        showToast(ok ? 'Đã đồng bộ lên Cloud thành công!' : 'Đồng bộ Cloud thất bại — kiểm tra mạng hoặc bảng SQL.');
         renderAuthModalBody();
       });
     }
@@ -582,7 +600,7 @@
   }
 
   // ============================================================================
-  // View 1: Dashboard
+  // View 1: Minimalist Dashboard
   // ============================================================================
   function renderDashboard(main) {
     var st = State.get();
@@ -596,21 +614,15 @@
     var resumeHref = st.lastActiveItem
       ? (st.lastActiveItem.type === 'lab' ? '#/lab/' + st.lastActiveItem.id : '#/lesson/' + st.lastActiveItem.id)
       : '#/lesson/' + nextLesson.id;
-    var resumeLabel = st.lastActiveItem ? ('Học tiếp: ' + st.lastActiveItem.title) : ('Bắt đầu ngay: ' + nextLesson.title);
-
-    var radius = 44;
-    var circ = 2 * Math.PI * radius;
-    var offset = circ - (stats.overallPercent / 100) * circ;
+    var resumeLabel = st.lastActiveItem ? ('Học tiếp: ' + st.lastActiveItem.title) : ('Bắt đầu: Bài 1 — ' + nextLesson.title);
 
     var guestPromptHtml = isGuest ? (
-      '<div class="card card-compact" style="margin-bottom:20px;border-left:4px solid var(--accent);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">' +
+      '<div class="guest-banner">' +
         '<div>' +
-          '<strong style="font-size:15px;">👤 Bạn đang học ở chế độ Khách — Hãy tạo tài khoản để lưu riêng tiến trình!</strong>' +
-          '<div style="font-size:13.5px;color:var(--text-secondary);margin-top:2px;">Tạo tài khoản trong 5 giây (tự động giữ nguyên tiến trình hiện tại) để tách biệt từng học viên và sẵn sàng đồng bộ lên Web Cloud Supabase.</div>' +
+          '<strong style="font-size:14px;">Đang học ở chế độ Khách</strong>' +
+          '<span style="font-size:13.5px;color:var(--text-secondary);margin-left:8px;">Tạo tài khoản miễn phí để tách riêng tiến trình và đồng bộ lên Web Cloud khi cần.</span>' +
         '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-          '<button id="dash-open-register" class="btn btn-primary btn-sm">Tạo tài khoản / Đăng nhập</button>' +
-        '</div>' +
+        '<button id="dash-open-register" class="btn btn-secondary btn-sm">Tạo tài khoản / Đăng nhập</button>' +
       '</div>'
     ) : '';
 
@@ -622,70 +634,65 @@
 
       return (
         '<div class="card phase-card">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">' +
-            '<span class="badge badge-blue">' + escapeHtml(ph.uetTag) + '</span>' +
-            '<span class="badge ' + (pct === 100 ? 'badge-green' : 'badge-neutral') + '">' + done + '/' + total + ' bài</span>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+            '<span style="font-size:12px;font-weight:600;color:var(--text-muted);">Giai đoạn ' + ph.order + '</span>' +
+            '<span class="badge ' + (pct === 100 ? 'badge-green' : '') + '">' + done + '/' + total + ' bài</span>' +
           '</div>' +
-          '<h3 style="margin:6px 0;">' + escapeHtml(ph.title) + '</h3>' +
-          '<p style="font-size:13.8px;color:var(--text-secondary);margin:0 0 14px;">' + escapeHtml(ph.description) + '</p>' +
+          '<h3 style="margin:0 0 6px;font-size:16.5px;">' + escapeHtml(ph.title) + '</h3>' +
+          '<p style="font-size:13.6px;color:var(--text-secondary);margin:0 0 16px;flex:1;">' + escapeHtml(ph.description) + '</p>' +
           '<div class="progress-track" style="margin-bottom:12px;"><div class="progress-fill ' + (pct === 100 ? 'green' : '') + '" style="width:' + pct + '%;"></div></div>' +
           '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-            '<span style="font-size:12.8px;color:var(--text-muted);font-weight:600;">' + pct + '% hoàn thành</span>' +
-            '<a href="#/lesson/' + firstPending.id + '" class="btn btn-secondary btn-sm">' + (done === 0 ? 'Bắt đầu học →' : 'Học tiếp →') + '</a>' +
+            '<span style="font-size:12.5px;color:var(--text-muted);">' + pct + '% hoàn thành</span>' +
+            '<a href="#/lesson/' + firstPending.id + '" class="btn btn-secondary btn-sm">' + (done === 0 ? 'Bắt đầu →' : 'Học tiếp →') + '</a>' +
           '</div>' +
         '</div>'
       );
     }).join('');
 
     main.innerHTML = (
-      '<section class="hero-banner">' +
-        '<div>' +
-          '<span class="badge" style="background:rgba(56,189,248,0.22);color:#bae6fd;">' + (isGuest ? 'UET-VNU Khóa QH-2025 • Ngành CN8 (7480101)' : 'Xin chào, ' + escapeHtml(user.displayName) + ' (' + escapeHtml(user.cohort) + ')') + '</span>' +
-          '<h1>Lộ trình Network Engineer Chuẩn Giáo Trình Đại Học Mở &amp; RFC</h1>' +
-          '<p>Học liệu trích dẫn trực tiếp từ Peterson &amp; Davie, ĐH UMass Kurose-Ross, Loyola Chicago, UCLouvain &amp; IETF RFC — diễn giải dễ hiểu cho người mới, gắn liền 13 bài Lab Cisco Packet Tracer và lộ trình 135 TC ngành CN8 UET.</p>' +
-          '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-            '<a href="' + escapeHtml(resumeHref) + '" class="btn btn-primary">▶ ' + escapeHtml(resumeLabel) + '</a>' +
-            '<a href="#/lab/lab-00" class="btn btn-secondary" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.25);">Mở Lab 0 Packet Tracer</a>' +
-            '<a href="#/sources" class="btn btn-secondary" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.25);">Thư viện Học liệu Mở</a>' +
+      '<section class="page-hero">' +
+        '<div class="hero-eyebrow">' + (isGuest ? 'UET-VNU Khóa QH-2025 • Ngành CN8 (7480101)' : 'Xin chào, ' + escapeHtml(user.displayName) + ' (' + escapeHtml(user.cohort) + ')') + '</div>' +
+        '<h1>Lộ trình Network Engineer Từ Con Số 0</h1>' +
+        '<p>Kiến thức trích chuẩn giáo trình Đại học Mỹ &amp; IETF RFC, diễn giải mạch lạc bằng tiếng Việt, gắn liền 13 bài Lab Cisco Packet Tracer và khung chương trình 135 tín chỉ ngành CN8 UET.</p>' +
+        '<div class="hero-progress-wrap">' +
+          '<div class="hero-meta-row">' +
+            '<span>Tiến độ tổng thể: ' + stats.overallPercent + '%</span>' +
+            '<span style="color:var(--text-muted);font-weight:500;">' + escapeHtml(stats.rankTitle) + ' • ' + stats.xp + ' XP</span>' +
           '</div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + stats.overallPercent + '%;"></div></div>' +
         '</div>' +
-        '<div class="hero-ring-card">' +
-          '<div class="ring-wrap">' +
-            '<svg width="108" height="108" viewBox="0 0 108 108">' +
-              '<circle cx="54" cy="54" r="' + radius + '" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="9" />' +
-              '<circle cx="54" cy="54" r="' + radius + '" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + circ + '" stroke-dashoffset="' + offset + '" transform="rotate(-90 54 54)" />' +
-            '</svg>' +
-            '<div class="ring-center-text">' + stats.overallPercent + '%<span class="ring-center-sub">Tổng tiến độ</span></div>' +
-          '</div>' +
-          '<div style="font-size:12px;color:#e2e8f0;margin-top:8px;text-align:center;">' + escapeHtml(stats.rankTitle) + '</div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+          '<a href="' + escapeHtml(resumeHref) + '" class="btn btn-primary">' + escapeHtml(resumeLabel) + '</a>' +
+          '<a href="#/lab/lab-00" class="btn btn-secondary">Mở Lab 0 Packet Tracer</a>' +
+          '<a href="#/uet-cn8" class="btn btn-secondary">Lộ trình CN8 &amp; Tự chọn</a>' +
         '</div>' +
       '</section>' +
 
       guestPromptHtml +
 
       '<div class="stats-grid">' +
-        '<div class="stat-card"><div class="stat-label">Lý thuyết đã học</div><div class="stat-value">' + stats.lessonsDone + ' / ' + stats.totalLessons + '</div><div class="stat-sub">Trích dẫn nguồn Đại học + RFC</div></div>' +
-        '<div class="stat-card"><div class="stat-label">Lab Packet Tracer</div><div class="stat-value">' + stats.labsDone + ' / ' + stats.totalLabs + '</div><div class="stat-sub">Hướng dẫn từng cú click &amp; CLI</div></div>' +
-        '<div class="stat-card"><div class="stat-label">Quiz đạt (&ge;60%)</div><div class="stat-value">' + stats.quizzesPassed + ' / ' + stats.totalLessons + '</div><div class="stat-sub">IOS CLI: ' + stats.iosDone + '/5 | Subnet: ' + stats.subnetCount + '</div></div>' +
-        '<div class="stat-card"><div class="stat-label">Điểm XP &amp; Chuỗi học</div><div class="stat-value">' + stats.xp + ' XP</div><div class="stat-sub">Chuỗi: ' + stats.streak + ' ngày liên tiếp</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Lý thuyết đã học</div><div class="stat-value">' + stats.lessonsDone + ' / ' + stats.totalLessons + '</div><div class="stat-sub">Chuẩn ĐH Mở &amp; RFC</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Lab Packet Tracer</div><div class="stat-value">' + stats.labsDone + ' / ' + stats.totalLabs + '</div><div class="stat-sub">Thực hành từng bước</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Quiz đạt (&ge;60%)</div><div class="stat-value">' + stats.quizzesPassed + ' / ' + stats.totalLessons + '</div><div class="stat-sub">IOS: ' + stats.iosDone + '/5 • Subnet: ' + stats.subnetCount + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Điểm XP &amp; Chuỗi ngày</div><div class="stat-value">' + stats.xp + ' XP</div><div class="stat-sub">Chuỗi: ' + stats.streak + ' ngày</div></div>' +
       '</div>' +
 
-      '<div class="grid-2" style="margin-bottom:24px;">' +
+      '<div class="grid-2" style="margin-bottom:26px;">' +
         '<div class="card card-compact">' +
-          '<span class="badge badge-blue">Đề xuất Lý thuyết tiếp theo</span>' +
-          '<h3 style="margin:8px 0 4px;">Bài ' + nextLesson.order + ': ' + escapeHtml(nextLesson.title) + '</h3>' +
-          '<p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 12px;">' + escapeHtml(nextLesson.subtitle) + '</p>' +
-          '<a href="#/lesson/' + nextLesson.id + '" class="btn btn-primary btn-sm">Mở bài học (' + nextLesson.estimatedMinutes + ' phút) →</a>' +
+          '<div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Lý thuyết tiếp theo</div>' +
+          '<h3 style="margin:0 0 4px;font-size:16.5px;">Bài ' + nextLesson.order + ': ' + escapeHtml(nextLesson.title) + '</h3>' +
+          '<p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 14px;">' + escapeHtml(nextLesson.subtitle) + '</p>' +
+          '<a href="#/lesson/' + nextLesson.id + '" class="btn btn-secondary btn-sm">Mở bài học (' + nextLesson.estimatedMinutes + ' phút) →</a>' +
         '</div>' +
         '<div class="card card-compact">' +
-          '<span class="badge badge-indigo">Thực hành tiếp theo (Packet Tracer)</span>' +
-          '<h3 style="margin:8px 0 4px;">' + escapeHtml(nextLab.title) + '</h3>' +
-          '<p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 12px;">' + escapeHtml(nextLab.subtitle) + '</p>' +
-          '<a href="#/lab/' + nextLab.id + '" class="btn btn-primary btn-sm">Mở hướng dẫn Lab →</a>' +
+          '<div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Thực hành Packet Tracer tiếp theo</div>' +
+          '<h3 style="margin:0 0 4px;font-size:16.5px;">' + escapeHtml(nextLab.title) + '</h3>' +
+          '<p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 14px;">' + escapeHtml(nextLab.subtitle) + '</p>' +
+          '<a href="#/lab/' + nextLab.id + '" class="btn btn-secondary btn-sm">Mở hướng dẫn Lab →</a>' +
         '</div>' +
       '</div>' +
 
-      '<div class="section-header"><h2 class="section-title">4 Giai đoạn Chinh phục Kiến thức &amp; Thực chiến</h2><a href="#/lessons" class="btn btn-secondary btn-sm">Xem danh sách 16 bài</a></div>' +
+      '<div class="section-header"><h2 class="section-title">4 Giai đoạn học tập</h2><a href="#/lessons" class="btn btn-secondary btn-sm">Xem 16 bài học</a></div>' +
       '<div class="grid-2">' + phaseCardsHtml + '</div>'
     );
 
@@ -696,20 +703,22 @@
   }
 
   // ============================================================================
-  // View 2: Lessons Catalog & Editorial 2-Column Lesson Reader
+  // View 2: Lessons Catalog & Single-Column Tabbed Editorial Reader
   // ============================================================================
   function renderLessonsCatalog(main) {
-    var html = '<div class="section-header" style="margin-top:0;"><h1 class="section-title" style="font-size:24px;">16 Bài Lý Thuyết Chuẩn Giáo Trình Đại Học Mở &amp; RFC</h1></div>';
+    var html = '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">16 Bài Lý Thuyết (Chuẩn Giáo Trình ĐH Mở &amp; RFC)</h1></div>';
     Phases.forEach(function (ph) {
       var done = ph.lessons.filter(function (l) { return State.isLessonComplete(l.id); }).length;
       html += (
-        '<div class="card" style="margin-bottom:20px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-            '<div><span class="badge badge-blue">' + escapeHtml(ph.uetTag) + '</span><h2 style="margin:6px 0 4px;font-size:18.5px;">' + escapeHtml(ph.title) + '</h2></div>' +
-            '<span class="badge ' + (done === ph.lessons.length ? 'badge-green' : 'badge-neutral') + '">' + done + '/' + ph.lessons.length + ' hoàn thành</span>' +
+        '<div style="margin-bottom:28px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+            '<div>' +
+              '<h2 style="margin:0 0 3px;font-size:18px;">' + escapeHtml(ph.title) + '</h2>' +
+              '<div style="font-size:13.5px;color:var(--text-muted);">' + escapeHtml(ph.uetTag) + '</div>' +
+            '</div>' +
+            '<span class="badge ' + (done === ph.lessons.length ? 'badge-green' : '') + '">' + done + '/' + ph.lessons.length + ' hoàn thành</span>' +
           '</div>' +
-          '<p style="color:var(--text-secondary);font-size:13.8px;margin:0 0 14px;">' + escapeHtml(ph.description) + '</p>' +
-          '<div style="display:flex;flex-direction:column;gap:10px;">' +
+          '<div style="display:flex;flex-direction:column;gap:8px;">' +
             ph.lessons.map(function (l) {
               var isDone = State.isLessonComplete(l.id);
               var q = State.get().quizScores[l.id];
@@ -718,11 +727,11 @@
                 '<div class="lesson-list-item ' + (isDone ? 'completed' : '') + '" data-nav="#/lesson/' + l.id + '">' +
                   '<div class="lesson-num">' + (isDone ? '✓' : l.order) + '</div>' +
                   '<div style="flex:1;min-width:0;">' +
-                    '<div style="font-weight:700;font-size:15px;">Bài ' + l.order + ': ' + escapeHtml(l.title) + '</div>' +
+                    '<div style="font-weight:600;font-size:15px;color:var(--text-primary);">Bài ' + l.order + ': ' + escapeHtml(l.title) + '</div>' +
                     '<div style="font-size:13.2px;color:var(--text-secondary);">' + escapeHtml(l.subtitle) + '</div>' +
-                    '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">⏱ ~' + l.estimatedMinutes + ' phút • ' + (l.academicSources ? l.academicSources.length : 0) + ' nguồn gốc ĐH/RFC • ' + l.quiz.length + ' câu Quiz' + qBadge + '</div>' +
+                    '<div style="font-size:12px;color:var(--text-muted);margin-top:3px;">~' + l.estimatedMinutes + ' phút • ' + (l.academicSources ? l.academicSources.length : 0) + ' nguồn gốc ĐH/RFC • ' + l.quiz.length + ' câu Quiz' + qBadge + '</div>' +
                   '</div>' +
-                  '<span class="badge ' + (isDone ? 'badge-green' : 'badge-blue') + '">' + (isDone ? 'Đã xong' : 'Học ngay →') + '</span>' +
+                  '<span class="badge ' + (isDone ? 'badge-green' : '') + '">' + (isDone ? 'Đã xong' : 'Đọc →') + '</span>' +
                 '</div>'
               );
             }).join('') +
@@ -730,7 +739,7 @@
         '</div>'
       );
     });
-    main.innerHTML = html;
+    main.innerHTML = '<div class="doc-container">' + html + '</div>';
     main.querySelectorAll('[data-nav]').forEach(function (el) {
       el.addEventListener('click', function () { location.hash = el.getAttribute('data-nav'); });
     });
@@ -739,176 +748,204 @@
   function renderLessonDetail(main, lessonId) {
     var idx = AllLessons.findIndex(function (l) { return l.id === lessonId; });
     if (idx === -1) {
-      main.innerHTML = '<div class="card"><h2>Không tìm thấy bài học</h2><a href="#/lessons" class="btn btn-primary">Quay lại danh sách</a></div>';
+      main.innerHTML = '<div class="doc-container"><div class="card"><h2>Không tìm thấy bài học</h2><a href="#/lessons" class="btn btn-primary">Quay lại danh sách</a></div></div>';
       return;
     }
+
+    if (viewState.activeLessonId !== lessonId) {
+      viewState.activeLessonId = lessonId;
+      viewState.lessonTab = 'theory';
+    }
+
     var lesson = AllLessons[idx];
     var phase = Phases.find(function (p) { return p.id === lesson.phaseId; });
     var prevLesson = idx > 0 ? AllLessons[idx - 1] : null;
     var nextLesson = idx < AllLessons.length - 1 ? AllLessons[idx + 1] : null;
     var isDone = State.isLessonComplete(lesson.id);
+    var savedQuiz = State.get().quizScores[lesson.id];
 
     if (!State.get().lastActiveItem || State.get().lastActiveItem.id !== lesson.id) {
       State.setLastActive('lesson', lesson.id, 'Bài ' + lesson.order + ': ' + lesson.title);
     }
 
-    var objectivesHtml = (lesson.objectives && lesson.objectives.length > 0) ? (
-      '<div class="objectives-box">' +
-        '<h4>🎯 Mục tiêu sau khi học xong bài này</h4>' +
-        '<ul>' + lesson.objectives.map(function (o) { return '<li>' + escapeHtml(o) + '</li>'; }).join('') + '</ul>' +
-      '</div>'
-    ) : '';
+    var tabContentHtml = '';
 
-    var sectionsHtml = lesson.sections.map(function (sec, sIdx) {
-      var sid = sec.id || ('sec-' + (sIdx + 1));
-      return (
-        '<section id="' + sid + '" class="lesson-section prose-content">' +
-          '<h3>' + escapeHtml(sec.heading) + '</h3>' +
-          renderAcademicQuote(sec.sourceQuote) +
-          sec.html +
-          (sec.keyTakeaway ? '<div class="key-takeaway"><strong>💡 Ghi nhớ cốt lõi:</strong> ' + escapeHtml(sec.keyTakeaway) + '</div>' : '') +
-        '</section>'
-      );
-    }).join('');
+    if (viewState.lessonTab === 'theory') {
+      var objectivesHtml = (lesson.objectives && lesson.objectives.length > 0) ? (
+        '<div class="objectives-box">' +
+          '<h4>Mục tiêu sau khi học xong bài này</h4>' +
+          '<ul>' + lesson.objectives.map(function (o) { return '<li>' + escapeHtml(o) + '</li>'; }).join('') + '</ul>' +
+        '</div>'
+      ) : '';
 
-    var linkedLabsHtml = (lesson.linkedLabIds || []).map(function (lid) {
-      var lab = AllLabs.find(function (x) { return x.id === lid; });
-      if (!lab) return '';
-      var lDone = State.isLabComplete(lab.id);
-      return (
-        '<a href="#/lab/' + lab.id + '" class="lab-card ' + (lDone ? 'completed' : '') + '" style="text-decoration:none;color:inherit;">' +
-          '<div class="lesson-num">' + (lDone ? '✓' : ('L' + lab.order)) + '</div>' +
-          '<div style="flex:1;"><div style="font-weight:700;">' + escapeHtml(lab.title) + '</div><div style="font-size:13px;color:var(--text-secondary);">' + escapeHtml(lab.subtitle) + '</div></div>' +
-          '<span class="btn btn-primary btn-sm">Mở Lab →</span>' +
-        '</a>'
-      );
-    }).join('');
+      var analogyHtml = lesson.analogy ? (
+        '<div class="analogy-box">' +
+          '<h4>Ví dụ trực quan: ' + escapeHtml(lesson.analogy.title.replace(/^Ví dụ đời thường:\s*/i, '')) + '</h4>' +
+          '<p style="margin:0;color:var(--text-secondary);">' + lesson.analogy.text + '</p>' +
+        '</div>'
+      ) : '';
 
-    var quizState = viewState.quizSelection[lesson.id] || { answers: {}, submitted: false };
-    var savedQuiz = State.get().quizScores[lesson.id];
-
-    var quizHtml = lesson.quiz.map(function (q, qIdx) {
-      var chosen = quizState.answers[qIdx];
-      var optsHtml = q.options.map(function (opt, oIdx) {
-        var cls = 'quiz-option';
-        if (quizState.submitted) {
-          if (oIdx === q.correctIndex) cls += ' correct';
-          else if (chosen === oIdx && oIdx !== q.correctIndex) cls += ' wrong';
-        }
+      var sectionsHtml = lesson.sections.map(function (sec, sIdx) {
+        var sid = sec.id || ('sec-' + (sIdx + 1));
         return (
-          '<label class="' + cls + '">' +
-            '<input type="radio" name="q_' + lesson.id + '_' + qIdx + '" value="' + oIdx + '"' + (chosen === oIdx ? ' checked' : '') + ' data-qidx="' + qIdx + '" data-oidx="' + oIdx + '">' +
-            '<span>' + escapeHtml(opt) + '</span>' +
-          '</label>'
+          '<section id="' + sid + '" class="lesson-section prose-content">' +
+            '<h3>' + escapeHtml(sec.heading) + '</h3>' +
+            renderAcademicQuote(sec.sourceQuote) +
+            sec.html +
+            (sec.keyTakeaway ? '<div class="key-takeaway"><strong>Ghi nhớ cốt lõi:</strong> ' + escapeHtml(sec.keyTakeaway) + '</div>' : '') +
+          '</section>'
         );
       }).join('');
 
-      var explHtml = quizState.submitted
-        ? '<div class="quiz-explanation"><strong>' + (chosen === q.correctIndex ? '✅ Chính xác!' : '❌ Chưa đúng.') + '</strong> ' + escapeHtml(q.explanation) + '</div>'
-        : '';
+      tabContentHtml = (
+        objectivesHtml +
+        analogyHtml +
+        sectionsHtml +
+        '<div class="tab-continue-row">' +
+          '<button class="btn btn-primary" data-jump-ltab="visual">Tiếp theo: Sơ đồ &amp; Cấu trúc Gói tin →</button>' +
+        '</div>'
+      );
+    } else if (viewState.lessonTab === 'visual') {
+      var sourcesLinks = (lesson.academicSources || []).map(function (src) {
+        return '<a href="' + escapeHtml(src.url) + '" target="_blank" rel="noopener noreferrer" class="source-link-row"><span>' + escapeHtml(src.label) + '</span>' + ICONS.ext + '</a>';
+      }).join('');
 
-      return '<div class="quiz-question"><div style="font-weight:700;margin-bottom:8px;">Câu ' + (qIdx + 1) + ': ' + escapeHtml(q.question) + '</div>' + optsHtml + explHtml + '</div>';
-    }).join('');
+      tabContentHtml = (
+        renderTopologySVG(lesson.diagram, 'Sơ đồ minh họa Bài ' + lesson.order) +
+        renderPacketHeader(lesson.packetHeader) +
+        (sourcesLinks ? '<div style="margin-top:24px;"><h3 style="margin:0 0 10px;font-size:17px;">Tài liệu Giáo trình Đại học &amp; Chuẩn RFC gốc</h3>' + sourcesLinks + '</div>' : '') +
+        '<div class="tab-continue-row">' +
+          '<button class="btn btn-primary" data-jump-ltab="practice">Tiếp theo: Lệnh CLI &amp; Thực hành Lab →</button>' +
+        '</div>'
+      );
+    } else if (viewState.lessonTab === 'practice') {
+      var linkedLabsHtml = (lesson.linkedLabIds || []).map(function (lid) {
+        var lab = AllLabs.find(function (x) { return x.id === lid; });
+        if (!lab) return '';
+        var lDone = State.isLabComplete(lab.id);
+        return (
+          '<a href="#/lab/' + lab.id + '" class="lab-card ' + (lDone ? 'completed' : '') + '" style="text-decoration:none;color:inherit;">' +
+            '<div class="lesson-num">' + (lDone ? '✓' : ('L' + lab.order)) + '</div>' +
+            '<div style="flex:1;"><div style="font-weight:600;color:var(--text-primary);">' + escapeHtml(lab.title) + '</div><div style="font-size:13px;color:var(--text-secondary);">' + escapeHtml(lab.subtitle) + '</div></div>' +
+            '<span class="btn btn-secondary btn-sm">Mở Lab →</span>' +
+          '</a>'
+        );
+      }).join('');
 
-    var tocLinks = lesson.sections.map(function (sec, sIdx) {
-      var sid = sec.id || ('sec-' + (sIdx + 1));
-      return '<li><a href="javascript:void(0)" class="toc-link" data-scrollto="' + sid + '">' + escapeHtml(sec.heading) + '</a></li>';
-    }).join('') + '<li><a href="javascript:void(0)" class="toc-link" data-scrollto="lesson-quiz-sec">📝 Kiểm tra nhanh Quiz</a></li>';
+      tabContentHtml = (
+        (lesson.cliPreview && lesson.cliPreview.length > 0
+          ? '<h3 style="margin:0 0 8px;font-size:18px;">Câu lệnh thực hành liên quan</h3>' + renderCLIBlock(lesson.cliPreview, 'Lệnh minh họa Bài ' + lesson.order)
+          : '<p style="color:var(--text-muted);">Bài học nền tảng này tập trung vào tư duy kiến trúc và thực hành theo Lab đi kèm bên dưới.</p>') +
+        '<div class="mistakes-box">' +
+          '<h4>Lỗi sinh viên hay mắc phải</h4>' +
+          '<ul>' + lesson.commonMistakes.map(function (m) { return '<li>' + escapeHtml(m) + '</li>'; }).join('') + '</ul>' +
+        '</div>' +
+        (linkedLabsHtml ? '<div style="margin-top:22px;"><h3 style="margin:0 0 10px;font-size:18px;">Thực hành ngay trên Cisco Packet Tracer</h3><div style="display:flex;flex-direction:column;gap:10px;">' + linkedLabsHtml + '</div></div>' : '') +
+        '<div class="tab-continue-row">' +
+          '<button class="btn btn-primary" data-jump-ltab="quiz">Tiếp theo: Làm Quiz kiểm tra →</button>' +
+        '</div>'
+      );
+    } else {
+      var quizState = viewState.quizSelection[lesson.id] || { answers: {}, submitted: false };
+      var quizHtml = lesson.quiz.map(function (q, qIdx) {
+        var chosen = quizState.answers[qIdx];
+        var optsHtml = q.options.map(function (opt, oIdx) {
+          var cls = 'quiz-option';
+          if (quizState.submitted) {
+            if (oIdx === q.correctIndex) cls += ' correct';
+            else if (chosen === oIdx && oIdx !== q.correctIndex) cls += ' wrong';
+          }
+          return (
+            '<label class="' + cls + '">' +
+              '<input type="radio" name="q_' + lesson.id + '_' + qIdx + '" value="' + oIdx + '"' + (chosen === oIdx ? ' checked' : '') + ' data-qidx="' + qIdx + '" data-oidx="' + oIdx + '">' +
+              '<span>' + escapeHtml(opt) + '</span>' +
+            '</label>'
+          );
+        }).join('');
 
-    var sourcesLinks = (lesson.academicSources || []).map(function (src) {
-      return '<a href="' + escapeHtml(src.url) + '" target="_blank" rel="noopener noreferrer" class="source-pill-link"><span>' + escapeHtml(src.label) + '</span>' + ICONS.ext + '</a>';
-    }).join('');
+        var explHtml = quizState.submitted
+          ? '<div class="quiz-explanation"><strong>' + (chosen === q.correctIndex ? 'Chính xác!' : 'Chưa đúng.') + '</strong> ' + escapeHtml(q.explanation) + '</div>'
+          : '';
 
-    main.innerHTML = (
-      '<div class="breadcrumb"><a href="#/dashboard">Dashboard</a> › <a href="#/lessons">16 Bài học</a> › <span>' + escapeHtml(phase ? phase.title : '') + '</span></div>' +
-      '<div class="reader-layout">' +
-        '<div class="reader-main">' +
-          '<div class="card" style="margin-bottom:16px;">' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-              '<span class="badge badge-blue">Bài ' + lesson.order + ' / ' + AllLessons.length + '</span>' +
-              '<span class="badge badge-indigo">⏱ ~' + lesson.estimatedMinutes + ' phút</span>' +
-              '<span class="badge ' + (isDone ? 'badge-green' : 'badge-neutral') + '">' + (isDone ? '✓ Đã hoàn thành (+100 XP)' : 'Đang học') + '</span>' +
-            '</div>' +
-            '<h1 style="margin:0 0 6px;font-size:23.5px;line-height:1.3;">' + escapeHtml(lesson.title) + '</h1>' +
-            '<p style="margin:0 0 10px;color:var(--text-secondary);">' + escapeHtml(lesson.subtitle) + '</p>' +
-            '<div style="font-size:13px;color:var(--accent);font-weight:600;">🎓 Liên kết UET CN8: ' + escapeHtml(lesson.uetLink) + '</div>' +
+        return '<div class="quiz-question"><div style="font-weight:600;margin-bottom:8px;">Câu ' + (qIdx + 1) + ': ' + escapeHtml(q.question) + '</div>' + optsHtml + explHtml + '</div>';
+      }).join('');
+
+      tabContentHtml = (
+        '<div class="quiz-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+            '<h3 style="margin:0;font-size:18px;">Kiểm tra nhanh kiến thức Bài ' + lesson.order + '</h3>' +
+            (savedQuiz ? '<span class="badge badge-green">Điểm cao nhất: ' + savedQuiz.bestScore + '/' + savedQuiz.total + '</span>' : '') +
           '</div>' +
-
-          objectivesHtml +
-
-          '<div class="analogy-box">' +
-            '<h4>💡 ' + escapeHtml(lesson.analogy.title) + '</h4>' +
-            '<p style="margin:0;">' + lesson.analogy.text + '</p>' +
-          '</div>' +
-
-          renderTopologySVG(lesson.diagram, 'Sơ đồ minh họa Bài ' + lesson.order) +
-          renderPacketHeader(lesson.packetHeader) +
-
-          sectionsHtml +
-
-          (lesson.cliPreview && lesson.cliPreview.length > 0
-            ? '<h3 style="margin:20px 0 8px;">💻 Câu lệnh thực hành liên quan</h3>' + renderCLIBlock(lesson.cliPreview, 'Lệnh minh họa Bài ' + lesson.order)
-            : '') +
-
-          '<div class="mistakes-box">' +
-            '<h4>⚠️ Lỗi sinh viên hay mắc phải</h4>' +
-            '<ul style="margin:0;padding-left:20px;">' + lesson.commonMistakes.map(function (m) { return '<li>' + escapeHtml(m) + '</li>'; }).join('') + '</ul>' +
-          '</div>' +
-
-          (linkedLabsHtml ? '<div class="section-header"><h3 class="section-title">🖧 Thực hành ngay trên Cisco Packet Tracer</h3></div><div style="display:flex;flex-direction:column;gap:10px;">' + linkedLabsHtml + '</div>' : '') +
-
-          '<div id="lesson-quiz-sec" class="quiz-box">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
-              '<h3 style="margin:0;">📝 Kiểm tra nhanh kiến thức Bài ' + lesson.order + '</h3>' +
-              (savedQuiz ? '<span class="badge badge-green">Điểm cao nhất: ' + savedQuiz.bestScore + '/' + savedQuiz.total + '</span>' : '') +
-            '</div>' +
-            quizHtml +
-            '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">' +
-              '<button id="submit-quiz-btn" class="btn btn-primary">Chấm điểm Quiz</button>' +
-              (quizState.submitted ? '<button id="retry-quiz-btn" class="btn btn-secondary">Làm lại Quiz</button>' : '') +
-            '</div>' +
-          '</div>' +
-
-          '<div class="card card-compact" style="margin-bottom:20px;">' +
-            '<h4 style="margin:0 0 8px;">📒 Ghi chú cá nhân (Tự động lưu theo User)</h4>' +
-            '<textarea id="lesson-note-input" class="notes-textarea" placeholder="Ghi lại ý chính hoặc thắc mắc để hỏi giảng viên UET...">' + escapeHtml(State.getNote(lesson.id)) + '</textarea>' +
-          '</div>' +
-
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
-            (prevLesson ? '<a href="#/lesson/' + prevLesson.id + '" class="btn btn-secondary">← Bài ' + prevLesson.order + '</a>' : '<span></span>') +
-            (nextLesson ? '<a href="#/lesson/' + nextLesson.id + '" class="btn btn-primary">Bài tiếp: ' + nextLesson.order + '. ' + escapeHtml(nextLesson.title) + ' →</a>' : '<a href="#/labs" class="btn btn-success">Chuyển sang thực hành Labs →</a>') +
+          quizHtml +
+          '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">' +
+            '<button id="submit-quiz-btn" class="btn btn-primary">Chấm điểm Quiz</button>' +
+            (quizState.submitted ? '<button id="retry-quiz-btn" class="btn btn-secondary">Làm lại Quiz</button>' : '') +
           '</div>' +
         '</div>' +
+        '<div class="card card-compact">' +
+          '<h4 style="margin:0 0 8px;font-size:15px;">Ghi chú cá nhân (Tự động lưu theo tài khoản)</h4>' +
+          '<textarea id="lesson-note-input" class="notes-textarea" placeholder="Ghi lại ý chính hoặc thắc mắc để ôn thi UET...">' + escapeHtml(State.getNote(lesson.id)) + '</textarea>' +
+        '</div>'
+      );
+    }
 
-        '<aside class="reader-toc-rail">' +
-          '<div class="toc-card">' +
-            '<button id="toggle-lesson-done-btn" class="btn ' + (isDone ? 'btn-success' : 'btn-primary') + '" style="width:100%;margin-bottom:12px;">' +
-              (isDone ? '✓ Đã hoàn thành bài' : '○ Đánh dấu hoàn thành (+100 XP)') +
+    main.innerHTML = (
+      '<div class="doc-container">' +
+        '<div class="breadcrumb"><a href="#/dashboard">Tổng quan</a> / <a href="#/lessons">16 Bài học</a> / <span>' + escapeHtml(phase ? phase.title.split(':')[0] : '') + '</span></div>' +
+        '<header class="doc-header">' +
+          '<div class="doc-meta-top">' +
+            '<span style="font-size:13px;color:var(--text-muted);font-weight:500;">Bài ' + lesson.order + ' / ' + AllLessons.length + ' • ~' + lesson.estimatedMinutes + ' phút</span>' +
+            '<button id="toggle-lesson-done-btn" class="btn btn-sm ' + (isDone ? 'btn-success' : 'btn-secondary') + '">' +
+              (isDone ? '✓ Đã hoàn thành (+100 XP)' : 'Đánh dấu hoàn thành') +
             '</button>' +
-            '<div class="toc-title">Mục lục bài học</div>' +
-            '<ul class="toc-list">' + tocLinks + '</ul>' +
           '</div>' +
-          (sourcesLinks ? '<div class="toc-card"><div class="toc-title">Nguồn Đại học &amp; Chuẩn RFC gốc</div>' + sourcesLinks + '</div>' : '') +
-        '</aside>' +
+          '<h1 class="doc-title">' + escapeHtml(lesson.title) + '</h1>' +
+          '<p class="doc-subtitle">' + escapeHtml(lesson.subtitle) + '</p>' +
+          '<div class="doc-uet-link">Liên kết UET CN8: ' + escapeHtml(lesson.uetLink) + '</div>' +
+        '</header>' +
+
+        '<div class="tabs-bar">' +
+          '<button class="tab-btn' + (viewState.lessonTab === 'theory' ? ' active' : '') + '" data-ltab="theory">1. Bài giảng (' + lesson.sections.length + ' phần)</button>' +
+          '<button class="tab-btn' + (viewState.lessonTab === 'visual' ? ' active' : '') + '" data-ltab="visual">2. Sơ đồ &amp; Gói tin</button>' +
+          '<button class="tab-btn' + (viewState.lessonTab === 'practice' ? ' active' : '') + '" data-ltab="practice">3. Lệnh CLI &amp; Lab</button>' +
+          '<button class="tab-btn' + (viewState.lessonTab === 'quiz' ? ' active' : '') + '" data-ltab="quiz">4. Quiz &amp; Ghi chú' + (savedQuiz ? ' (' + savedQuiz.bestScore + '/' + savedQuiz.total + ')' : '') + '</button>' +
+        '</div>' +
+
+        tabContentHtml +
+
+        '<div class="lesson-footer-nav">' +
+          (prevLesson ? '<a href="#/lesson/' + prevLesson.id + '" class="btn btn-secondary">← Bài ' + prevLesson.order + '</a>' : '<span></span>') +
+          (nextLesson ? '<a href="#/lesson/' + nextLesson.id + '" class="btn btn-secondary">Bài tiếp: ' + nextLesson.order + '. ' + escapeHtml(nextLesson.title) + ' →</a>' : '<a href="#/labs" class="btn btn-primary">Chuyển sang 13 Lab Packet Tracer →</a>') +
+        '</div>' +
       '</div>'
     );
 
     bindCopyButtons(main);
 
-    main.querySelectorAll('[data-scrollto]').forEach(function (lnk) {
-      lnk.addEventListener('click', function () {
-        var target = document.getElementById(lnk.getAttribute('data-scrollto'));
-        if (target) target.scrollIntoView({ behavior: 'smooth' });
+    main.querySelectorAll('[data-ltab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        viewState.lessonTab = btn.getAttribute('data-ltab');
+        renderLessonDetail(main, lesson.id);
+      });
+    });
+
+    main.querySelectorAll('[data-jump-ltab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        viewState.lessonTab = btn.getAttribute('data-jump-ltab');
+        renderLessonDetail(main, lesson.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
 
     var doneBtn = main.querySelector('#toggle-lesson-done-btn');
     if (doneBtn) {
       doneBtn.addEventListener('click', function () {
+        var keepY = window.scrollY;
         var nowDone = State.toggleLessonComplete(lesson.id);
         showToast(nowDone ? 'Đã hoàn thành bài học (+100 XP)!' : 'Đã bỏ đánh dấu.');
         renderLessonDetail(main, lesson.id);
         syncChrome('lesson');
+        window.scrollTo(0, keepY);
       });
     }
 
@@ -924,6 +961,7 @@
     var subBtn = main.querySelector('#submit-quiz-btn');
     if (subBtn) {
       subBtn.addEventListener('click', function () {
+        var keepY = window.scrollY;
         var cur = viewState.quizSelection[lesson.id] || { answers: {}, submitted: false };
         var score = 0;
         lesson.quiz.forEach(function (q, i) { if (cur.answers[i] === q.correctIndex) score++; });
@@ -933,14 +971,17 @@
         showToast('Kết quả Quiz: ' + score + '/' + lesson.quiz.length + ' câu đúng!');
         renderLessonDetail(main, lesson.id);
         syncChrome('lesson');
+        window.scrollTo(0, keepY);
       });
     }
 
     var retryBtn = main.querySelector('#retry-quiz-btn');
     if (retryBtn) {
       retryBtn.addEventListener('click', function () {
+        var keepY = window.scrollY;
         viewState.quizSelection[lesson.id] = { answers: {}, submitted: false };
         renderLessonDetail(main, lesson.id);
+        window.scrollTo(0, keepY);
       });
     }
 
@@ -951,7 +992,7 @@
   }
 
   // ============================================================================
-  // View 3: Packet Tracer Labs Catalog & Runner
+  // View 3: Packet Tracer Labs Catalog & Split-Screen Friendly Lab Runner
   // ============================================================================
   function renderLabsCatalog(main) {
     var diffs = ['Tất cả', 'Cơ bản', 'Trung bình', 'Nâng cao', 'Capstone'];
@@ -970,37 +1011,36 @@
       var done = State.isLabComplete(lab.id);
       var checked = Object.keys(State.getLabCheckedSteps(lab.id)).length;
       var totalSteps = lab.steps.length;
-      var diffCls = lab.difficulty === 'Cơ bản' ? 'badge-green' : (lab.difficulty === 'Trung bình' ? 'badge-blue' : (lab.difficulty === 'Capstone' ? 'badge-purple' : 'badge-amber'));
       return (
         '<div class="lab-card ' + (done ? 'completed' : '') + '" data-nav="#/lab/' + lab.id + '">' +
           '<div class="lesson-num">' + (done ? '✓' : ('L' + lab.order)) + '</div>' +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-              '<span class="badge ' + diffCls + '">' + escapeHtml(lab.difficulty) + '</span>' +
-              '<span class="badge badge-neutral">⏱ ~' + lab.estimatedMinutes + ' phút</span>' +
-              '<span class="badge ' + (done ? 'badge-green' : 'badge-neutral') + '">' + checked + '/' + totalSteps + ' bước</span>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:3px;font-size:12px;color:var(--text-muted);">' +
+              '<span>' + escapeHtml(lab.difficulty) + '</span><span>•</span><span>~' + lab.estimatedMinutes + ' phút</span><span>•</span><span>' + checked + '/' + totalSteps + ' bước</span>' +
             '</div>' +
-            '<div style="font-weight:700;font-size:15.5px;">' + escapeHtml(lab.title) + '</div>' +
+            '<div style="font-weight:600;font-size:15px;color:var(--text-primary);">' + escapeHtml(lab.title) + '</div>' +
             '<div style="font-size:13.2px;color:var(--text-secondary);">' + escapeHtml(lab.subtitle) + '</div>' +
           '</div>' +
-          '<span class="btn btn-primary btn-sm">' + (done ? 'Xem lại →' : 'Thực hành →') + '</span>' +
+          '<span class="badge ' + (done ? 'badge-green' : '') + '">' + (done ? 'Đã xong' : 'Thực hành →') + '</span>' +
         '</div>'
       );
     }).join('');
 
     main.innerHTML = (
-      '<div class="section-header" style="margin-top:0;"><h1 class="section-title" style="font-size:24px;">13 Bài Thực Hành Cisco Packet Tracer (Lab 0 → Lab 12 Capstone)</h1></div>' +
-      '<div class="card card-compact" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-          '<span style="font-size:13px;font-weight:700;">Độ khó:</span>' +
-          diffs.map(function (d) { return '<button class="btn btn-sm ' + (viewState.labDifficultyFilter === d ? 'btn-primary' : 'btn-secondary') + '" data-diff="' + d + '">' + d + '</button>'; }).join('') +
+      '<div class="doc-container">' +
+        '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">13 Bài Thực Hành Cisco Packet Tracer (Lab 0 → Lab 12)</h1></div>' +
+        '<div class="card card-compact" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+            '<span style="font-size:12.5px;font-weight:600;color:var(--text-muted);">Độ khó:</span>' +
+            diffs.map(function (d) { return '<button class="btn btn-sm ' + (viewState.labDifficultyFilter === d ? 'btn-primary' : 'btn-secondary') + '" data-diff="' + d + '">' + d + '</button>'; }).join('') +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+            '<span style="font-size:12.5px;font-weight:600;color:var(--text-muted);">Trạng thái:</span>' +
+            statsFilter.map(function (s) { return '<button class="btn btn-sm ' + (viewState.labStatusFilter === s ? 'btn-primary' : 'btn-secondary') + '" data-lstat="' + s + '">' + s + '</button>'; }).join('') +
+          '</div>' +
         '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-          '<span style="font-size:13px;font-weight:700;">Trạng thái:</span>' +
-          statsFilter.map(function (s) { return '<button class="btn btn-sm ' + (viewState.labStatusFilter === s ? 'btn-primary' : 'btn-secondary') + '" data-lstat="' + s + '">' + s + '</button>'; }).join('') +
-        '</div>' +
-      '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:12px;">' + (cardsHtml || '<div class="card">Không có bài Lab nào khớp bộ lọc.</div>') + '</div>'
+        '<div style="display:flex;flex-direction:column;gap:8px;">' + (cardsHtml || '<div class="card">Không có bài Lab nào khớp bộ lọc.</div>') + '</div>' +
+      '</div>'
     );
 
     main.querySelectorAll('[data-nav]').forEach(function (el) {
@@ -1017,9 +1057,10 @@
   function renderLabDetail(main, labId) {
     var idx = AllLabs.findIndex(function (l) { return l.id === labId; });
     if (idx === -1) {
-      main.innerHTML = '<div class="card"><h2>Không tìm thấy bài Lab</h2><a href="#/labs" class="btn btn-primary">Quay lại</a></div>';
+      main.innerHTML = '<div class="doc-container"><div class="card"><h2>Không tìm thấy bài Lab</h2><a href="#/labs" class="btn btn-primary">Quay lại</a></div></div>';
       return;
     }
+
     var lab = AllLabs[idx];
     var prevLab = idx > 0 ? AllLabs[idx - 1] : null;
     var nextLab = idx < AllLabs.length - 1 ? AllLabs[idx + 1] : null;
@@ -1027,6 +1068,11 @@
     var checkedSteps = State.getLabCheckedSteps(lab.id);
     var checkedCount = Object.keys(checkedSteps).length;
     var pct = lab.steps.length > 0 ? Math.round((checkedCount / lab.steps.length) * 100) : 0;
+
+    if (viewState.activeLabId !== labId) {
+      viewState.activeLabId = labId;
+      viewState.labTab = (checkedCount > 0 && checkedCount < lab.steps.length) ? 'steps' : 'setup';
+    }
 
     if (!State.get().lastActiveItem || State.get().lastActiveItem.id !== lab.id) {
       State.setLastActive('lab', lab.id, lab.title);
@@ -1036,107 +1082,138 @@
     var cablingRows = lab.cabling.map(function (c) { return '<tr><td><code>' + escapeHtml(c.from) + '</code></td><td><code>' + escapeHtml(c.to) + '</code></td><td>' + escapeHtml(c.cableType) + '</td></tr>'; }).join('');
     var ipRows = lab.ipTable.map(function (row) { return '<tr><td><strong>' + escapeHtml(row.device) + '</strong></td><td><code>' + escapeHtml(row.iface) + '</code></td><td><code>' + escapeHtml(row.ip) + '</code></td><td><code>' + escapeHtml(row.mask) + '</code></td><td><code>' + escapeHtml(row.gateway) + '</code></td></tr>'; }).join('');
 
-    var stepsHtml = lab.steps.map(function (step) {
-      var stepChecked = Boolean(checkedSteps[step.id]);
-      return (
-        '<div id="' + step.id + '" class="lab-step-card ' + (stepChecked ? 'step-done' : '') + '">' +
-          '<div class="step-header-row">' +
-            '<input type="checkbox" class="step-checkbox" data-stepid="' + step.id + '"' + (stepChecked ? ' checked' : '') + '>' +
-            '<div style="flex:1;min-width:0;">' +
-              '<h4 style="margin:0 0 6px;font-size:16px;">' + escapeHtml(step.title) + '</h4>' +
-              '<p style="margin:0 0 10px;color:var(--text-secondary);">' + escapeHtml(step.instructions) + '</p>' +
-              renderCLIBlock(step.commands, 'Lệnh Packet Tracer') +
-              (step.tip ? '<div class="beginner-bridge" style="margin-bottom:0;"><strong>💡 Mẹo hay:</strong> ' + escapeHtml(step.tip) + '</div>' : '') +
-            '</div>' +
-          '</div>' +
+    var tabContentHtml = '';
+
+    if (viewState.labTab === 'setup') {
+      tabContentHtml = (
+        renderTopologySVG(lab.topology, 'Sơ đồ đấu nối trong Packet Tracer (Lab ' + lab.order + ')') +
+        '<div class="objectives-box">' +
+          '<h4>Mục tiêu thực hành</h4>' +
+          '<ul>' + lab.objectives.map(function (o) { return '<li>' + escapeHtml(o) + '</li>'; }).join('') + '</ul>' +
+        '</div>' +
+        '<div class="card card-compact" style="margin-bottom:14px;"><h4 style="margin:0 0 8px;">Thiết bị cần lấy trong Packet Tracer</h4><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Model</th><th>SL</th><th>Ghi chú</th></tr></thead><tbody>' + devicesRows + '</tbody></table></div></div>' +
+        '<div class="card card-compact" style="margin-bottom:14px;"><h4 style="margin:0 0 8px;">Bảng Đi Dây (Cabling)</h4><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Đầu A</th><th>Đầu B</th><th>Loại cáp</th></tr></thead><tbody>' + cablingRows + '</tbody></table></div></div>' +
+        '<div class="card card-compact"><h4 style="margin:0 0 8px;">Bảng Quy Hoạch Địa Chỉ IP</h4><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Thiết bị</th><th>Cổng</th><th>IP</th><th>Mask</th><th>Gateway</th></tr></thead><tbody>' + ipRows + '</tbody></table></div></div>' +
+        '<div class="tab-continue-row">' +
+          '<button class="btn btn-primary" data-jump-labtab="steps">Bắt đầu thực hành từng bước (' + checkedCount + '/' + lab.steps.length + ') →</button>' +
         '</div>'
       );
-    }).join('');
+    } else if (viewState.labTab === 'steps') {
+      var stepsHtml = lab.steps.map(function (step) {
+        var stepChecked = Boolean(checkedSteps[step.id]);
+        return (
+          '<div id="' + step.id + '" class="lab-step-card ' + (stepChecked ? 'step-done' : '') + '">' +
+            '<div class="step-header-row">' +
+              '<input type="checkbox" class="step-checkbox" data-stepid="' + step.id + '"' + (stepChecked ? ' checked' : '') + '>' +
+              '<div style="flex:1;min-width:0;">' +
+                '<h4 style="margin:0 0 6px;font-size:15.8px;">' + escapeHtml(step.title) + '</h4>' +
+                '<p style="margin:0 0 10px;color:var(--text-secondary);">' + escapeHtml(step.instructions) + '</p>' +
+                renderCLIBlock(step.commands, 'Lệnh cấu hình') +
+                (step.tip ? '<div class="beginner-bridge" style="margin-bottom:0;margin-top:10px;"><strong>Mẹo:</strong> ' + escapeHtml(step.tip) + '</div>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
 
-    var tocHtml =
-      '<li><a href="javascript:void(0)" class="toc-link" data-scrollto="lab-iptable">📋 Bảng Quy hoạch IP</a></li>' +
-      lab.steps.map(function (s) {
-        return '<li><a href="javascript:void(0)" class="toc-link" data-scrollto="' + s.id + '">' + escapeHtml(s.title) + '</a></li>';
-      }).join('') +
-      '<li><a href="javascript:void(0)" class="toc-link" data-scrollto="lab-verify">✅ Nghiệm thu &amp; Sửa lỗi</a></li>';
+      tabContentHtml = (
+        '<details class="quick-ref-drawer">' +
+          '<summary>Xem nhanh Bảng Quy hoạch IP &amp; Bảng Đi dây (mở ngay khi chia đôi màn hình với Packet Tracer)</summary>' +
+          '<div style="margin-top:12px;">' +
+            '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Thiết bị</th><th>Cổng</th><th>IP</th><th>Mask</th><th>Gateway</th></tr></thead><tbody>' + ipRows + '</tbody></table></div>' +
+            '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Đầu A</th><th>Đầu B</th><th>Loại cáp</th></tr></thead><tbody>' + cablingRows + '</tbody></table></div>' +
+          '</div>' +
+        '</details>' +
+        stepsHtml +
+        '<div class="tab-continue-row">' +
+          '<button class="btn btn-primary" data-jump-labtab="verify">Tiếp theo: Nghiệm thu &amp; Sửa lỗi →</button>' +
+        '</div>'
+      );
+    } else {
+      tabContentHtml = (
+        '<div class="key-takeaway" style="margin-top:0;">' +
+          '<h4 style="margin:0 0 8px;">Tiêu chí nghiệm thu bài Lab</h4>' +
+          '<ul style="margin:0;padding-left:20px;color:var(--text-secondary);">' + lab.verification.map(function (v) { return '<li>' + escapeHtml(v) + '</li>'; }).join('') + '</ul>' +
+        '</div>' +
+        '<div class="mistakes-box">' +
+          '<h4>Gặp lỗi trong Packet Tracer? Cách sửa nhanh</h4>' +
+          lab.troubleshooting.map(function (t) {
+            return '<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border-color);color:var(--text-secondary);"><strong>Triệu chứng:</strong> ' + escapeHtml(t.symptom) + '<br><strong>Nguyên nhân:</strong> ' + escapeHtml(t.cause) + '<br><strong>Cách sửa:</strong> ' + escapeHtml(t.fix) + '</div>';
+          }).join('') +
+        '</div>' +
+        '<div class="card card-compact">' +
+          '<h4 style="margin:0 0 8px;font-size:15px;">Nhật ký thực hành Lab (Tự động lưu theo tài khoản)</h4>' +
+          '<textarea id="lab-note-input" class="notes-textarea" placeholder="Ghi lại lỗi đã gặp hoặc kết quả kiểm tra khi chạy file .pkt...">' + escapeHtml(State.getNote(lab.id)) + '</textarea>' +
+        '</div>'
+      );
+    }
 
     main.innerHTML = (
-      '<div class="breadcrumb"><a href="#/dashboard">Dashboard</a> › <a href="#/labs">13 Lab Packet Tracer</a> › <span>Lab ' + lab.order + '</span></div>' +
-      '<div class="reader-layout">' +
-        '<div class="reader-main">' +
-          '<div class="card" style="margin-bottom:16px;">' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-              '<span class="badge badge-indigo">' + escapeHtml(lab.difficulty) + '</span>' +
-              '<span class="badge badge-neutral">⏱ ~' + lab.estimatedMinutes + ' phút</span>' +
-              '<span class="badge ' + (isDone ? 'badge-green' : 'badge-blue') + '">' + checkedCount + '/' + lab.steps.length + ' bước (' + pct + '%)</span>' +
-            '</div>' +
-            '<h1 style="margin:0 0 6px;font-size:23px;">' + escapeHtml(lab.title) + '</h1>' +
-            '<p style="margin:0;color:var(--text-secondary);">' + escapeHtml(lab.subtitle) + '</p>' +
-            '<div class="progress-track" style="margin-top:14px;"><div class="progress-fill green" style="width:' + pct + '%;"></div></div>' +
+      '<div class="doc-container">' +
+        '<div class="breadcrumb"><a href="#/dashboard">Tổng quan</a> / <a href="#/labs">13 Lab Packet Tracer</a> / <span>Lab ' + lab.order + '</span></div>' +
+        '<header class="doc-header">' +
+          '<div class="doc-meta-top">' +
+            '<span style="font-size:13px;color:var(--text-muted);font-weight:500;">' + escapeHtml(lab.difficulty) + ' • ~' + lab.estimatedMinutes + ' phút • ' + checkedCount + '/' + lab.steps.length + ' bước (' + pct + '%)</span>' +
+            '<button id="toggle-lab-done-btn" class="btn btn-sm ' + (isDone ? 'btn-success' : 'btn-secondary') + '">' +
+              (isDone ? '✓ Đã hoàn thành (+150 XP)' : 'Hoàn thành Lab') +
+            '</button>' +
           '</div>' +
+          '<h1 class="doc-title">' + escapeHtml(lab.title) + '</h1>' +
+          '<p class="doc-subtitle">' + escapeHtml(lab.subtitle) + '</p>' +
+          '<div class="progress-track" style="margin-top:12px;"><div class="progress-fill green" style="width:' + pct + '%;"></div></div>' +
+        '</header>' +
 
-          renderTopologySVG(lab.topology, 'Sơ đồ đấu nối trong Packet Tracer (Lab ' + lab.order + ')') +
-
-          '<div class="grid-2" style="margin-bottom:16px;">' +
-            '<div class="card card-compact"><h3 style="margin-top:0;">🎯 Mục tiêu</h3><ul style="margin:0;padding-left:20px;color:var(--text-secondary);">' + lab.objectives.map(function (o) { return '<li>' + escapeHtml(o) + '</li>'; }).join('') + '</ul></div>' +
-            '<div class="card card-compact"><h3 style="margin-top:0;">📦 Thiết bị cần lấy</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Model</th><th>SL</th><th>Ghi chú</th></tr></thead><tbody>' + devicesRows + '</tbody></table></div></div>' +
-          '</div>' +
-
-          '<div class="card card-compact" style="margin-bottom:16px;"><h3 style="margin-top:0;">🔌 Bảng Đi Dây (Cabling)</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Đầu A</th><th>Đầu B</th><th>Loại cáp</th></tr></thead><tbody>' + cablingRows + '</tbody></table></div></div>' +
-          '<div id="lab-iptable" class="card card-compact" style="margin-bottom:18px;scroll-margin-top:84px;"><h3 style="margin-top:0;">📋 Bảng Quy Hoạch Địa Chỉ IP</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Thiết bị</th><th>Cổng</th><th>IP</th><th>Mask</th><th>Gateway</th></tr></thead><tbody>' + ipRows + '</tbody></table></div></div>' +
-
-          '<div class="section-header"><h2 class="section-title">🛠️ Các bước thực hành chi tiết</h2></div>' +
-          stepsHtml +
-
-          '<div id="lab-verify" class="grid-2" style="margin:18px 0;scroll-margin-top:84px;">' +
-            '<div class="key-takeaway" style="margin:0;"><h4 style="margin:0 0 8px;">✅ Tiêu chí nghiệm thu</h4><ul style="margin:0;padding-left:20px;">' + lab.verification.map(function (v) { return '<li>' + escapeHtml(v) + '</li>'; }).join('') + '</ul></div>' +
-            '<div class="mistakes-box" style="margin:0;"><h4>🔧 Gặp lỗi? Cách sửa nhanh</h4>' + lab.troubleshooting.map(function (t) { return '<div style="margin-bottom:8px;"><strong>Triệu chứng:</strong> ' + escapeHtml(t.symptom) + '<br><strong>Nguyên nhân:</strong> ' + escapeHtml(t.cause) + '<br><strong>Cách sửa:</strong> ' + escapeHtml(t.fix) + '</div>'; }).join('') + '</div>' +
-          '</div>' +
-
-          '<div class="card card-compact" style="margin-bottom:20px;"><h4 style="margin:0 0 8px;">📒 Nhật ký thực hành Lab (Tự động lưu theo User)</h4><textarea id="lab-note-input" class="notes-textarea" placeholder="Ghi lại lỗi đã gặp hoặc kết quả kiểm tra khi chạy file .pkt...">' + escapeHtml(State.getNote(lab.id)) + '</textarea></div>' +
-
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
-            (prevLab ? '<a href="#/lab/' + prevLab.id + '" class="btn btn-secondary">← Lab ' + prevLab.order + '</a>' : '<span></span>') +
-            (nextLab ? '<a href="#/lab/' + nextLab.id + '" class="btn btn-primary">Lab tiếp: ' + escapeHtml(nextLab.title) + ' →</a>' : '<a href="#/tools/ios-cli" class="btn btn-success">Thử sức Cisco IOS Simulator →</a>') +
-          '</div>' +
+        '<div class="tabs-bar">' +
+          '<button class="tab-btn' + (viewState.labTab === 'setup' ? ' active' : '') + '" data-labtab="setup">1. Sơ đồ &amp; Bảng IP</button>' +
+          '<button class="tab-btn' + (viewState.labTab === 'steps' ? ' active' : '') + '" data-labtab="steps">2. Từng bước thực hành (' + checkedCount + '/' + lab.steps.length + ')</button>' +
+          '<button class="tab-btn' + (viewState.labTab === 'verify' ? ' active' : '') + '" data-labtab="verify">3. Nghiệm thu &amp; Sửa lỗi</button>' +
         '</div>' +
 
-        '<aside class="reader-toc-rail">' +
-          '<div class="toc-card">' +
-            '<button id="toggle-lab-done-btn" class="btn ' + (isDone ? 'btn-success' : 'btn-primary') + '" style="width:100%;margin-bottom:12px;">' +
-              (isDone ? '✓ Đã hoàn thành Lab' : '○ Hoàn thành Lab (+150 XP)') +
-            '</button>' +
-            '<div class="toc-title">Tiến độ các bước</div>' +
-            '<ul class="toc-list">' + tocHtml + '</ul>' +
-          '</div>' +
-        '</aside>' +
+        tabContentHtml +
+
+        '<div class="lesson-footer-nav">' +
+          (prevLab ? '<a href="#/lab/' + prevLab.id + '" class="btn btn-secondary">← Lab ' + prevLab.order + '</a>' : '<span></span>') +
+          (nextLab ? '<a href="#/lab/' + nextLab.id + '" class="btn btn-secondary">Lab tiếp: ' + escapeHtml(nextLab.title) + ' →</a>' : '<a href="#/tools/ios-cli" class="btn btn-primary">Thử sức Cisco IOS Simulator →</a>') +
+        '</div>' +
       '</div>'
     );
 
     bindCopyButtons(main);
 
-    main.querySelectorAll('[data-scrollto]').forEach(function (lnk) {
-      lnk.addEventListener('click', function () {
-        var target = document.getElementById(lnk.getAttribute('data-scrollto'));
-        if (target) target.scrollIntoView({ behavior: 'smooth' });
+    main.querySelectorAll('[data-labtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        viewState.labTab = btn.getAttribute('data-labtab');
+        renderLabDetail(main, lab.id);
+      });
+    });
+
+    main.querySelectorAll('[data-jump-labtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        viewState.labTab = btn.getAttribute('data-jump-labtab');
+        renderLabDetail(main, lab.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
 
     main.querySelectorAll('.step-checkbox').forEach(function (cb) {
       cb.addEventListener('change', function () {
+        var keepY = window.scrollY;
         State.toggleLabStep(lab.id, cb.getAttribute('data-stepid'), lab.steps.length);
         renderLabDetail(main, lab.id);
         syncChrome('lab');
+        window.scrollTo(0, keepY);
       });
     });
 
     var doneBtn = main.querySelector('#toggle-lab-done-btn');
     if (doneBtn) {
       doneBtn.addEventListener('click', function () {
+        var keepY = window.scrollY;
         var nowDone = State.toggleLabComplete(lab.id);
         showToast(nowDone ? 'Đã hoàn thành Lab (+150 XP)!' : 'Đã bỏ đánh dấu.');
         renderLabDetail(main, lab.id);
         syncChrome('lab');
+        window.scrollTo(0, keepY);
       });
     }
 
@@ -1154,22 +1231,22 @@
     var cards = cat.sources.map(function (s) {
       return (
         '<div class="card card-compact">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">' +
-            '<span class="badge badge-indigo">' + escapeHtml(s.license) + '</span>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+            '<span class="badge">' + escapeHtml(s.license) + '</span>' +
             '<a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Mở tài liệu gốc ' + ICONS.ext + '</a>' +
           '</div>' +
-          '<h3 style="margin:10px 0 4px;font-size:17px;">' + escapeHtml(s.title) + '</h3>' +
-          '<div style="font-size:13px;color:var(--text-muted);font-weight:600;margin-bottom:8px;">Tác giả / Tổ chức: ' + escapeHtml(s.author) + '</div>' +
+          '<h3 style="margin:10px 0 4px;font-size:16.5px;">' + escapeHtml(s.title) + '</h3>' +
+          '<div style="font-size:12.8px;color:var(--text-muted);font-weight:500;margin-bottom:8px;">Tác giả / Tổ chức: ' + escapeHtml(s.author) + '</div>' +
           '<p style="font-size:13.8px;color:var(--text-secondary);margin:0 0 10px;">' + escapeHtml(s.uetNote) + '</p>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            s.usedIn.map(function (u) { return '<span class="badge badge-blue">' + escapeHtml(u) + '</span>'; }).join('') +
+            s.usedIn.map(function (u) { return '<span class="badge">' + escapeHtml(u) + '</span>'; }).join('') +
           '</div>' +
         '</div>'
       );
     }).join('');
 
     main.innerHTML = (
-      '<div class="section-header" style="margin-top:0;"><h1 class="section-title" style="font-size:24px;">📚 Thư viện Học liệu Mở Đại học &amp; Chuẩn RFC Miễn phí</h1></div>' +
+      '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">Thư viện Học liệu Mở Đại học &amp; Chuẩn RFC</h1></div>' +
       '<div class="beginner-bridge" style="margin-top:0;margin-bottom:20px;">' + escapeHtml(cat.intro) + '</div>' +
       '<div class="grid-2">' + cards + '</div>'
     );
@@ -1184,11 +1261,9 @@
     var plan = st.uetElectivePlan || { foundation: [], core: [], supplementary: [], trackPreset: 'core-infra' };
 
     var tabsHtml = (
-      '<div class="section-header" style="margin-top:0;">' +
-        '<div>' +
-          '<span class="badge badge-blue">' + escapeHtml(meta.university + ' • ' + meta.cohort) + '</span>' +
-          '<h1 style="margin:6px 0 4px;font-size:23.5px;">🎓 Lộ Trình Ngành ' + escapeHtml(meta.majorName) + ' (' + meta.admissionCode + ') → Network Engineer</h1>' +
-        '</div>' +
+      '<div style="margin-bottom:14px;">' +
+        '<div style="font-size:12.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">' + escapeHtml(meta.university + ' • ' + meta.cohort) + '</div>' +
+        '<h1 class="doc-title" style="margin:0;">Lộ Trình Ngành ' + escapeHtml(meta.majorName) + ' (' + meta.admissionCode + ') → Network Engineer</h1>' +
       '</div>' +
       '<div class="tabs-bar">' +
         '<button class="tab-btn' + (viewState.uetTab === 'overview' ? ' active' : '') + '" data-uettab="overview">1. Chiến lược CN8 &amp; 135 TC</button>' +
@@ -1200,18 +1275,18 @@
     var bodyHtml = '';
     if (viewState.uetTab === 'overview') {
       var structRows = meta.structure.map(function (s) {
-        return '<tr><td><strong>' + escapeHtml(s.block) + '</strong></td><td><span class="badge badge-blue">' + s.credits + ' TC</span></td><td>' + escapeHtml(s.detail) + '</td></tr>';
+        return '<tr><td><strong>' + escapeHtml(s.block) + '</strong></td><td><span class="badge">' + s.credits + ' TC</span></td><td>' + escapeHtml(s.detail) + '</td></tr>';
       }).join('');
       bodyHtml = (
-        '<div class="analogy-box" style="margin-top:0;"><h4>🚀 ' + escapeHtml(UETData.strategySummary.title) + '</h4>' +
-          UETData.strategySummary.points.map(function (pt) { return '<div style="margin-top:10px;"><strong>' + escapeHtml(pt.heading) + ':</strong> ' + escapeHtml(pt.text) + '</div>'; }).join('') +
+        '<div class="analogy-box" style="margin-top:0;"><h4>' + escapeHtml(UETData.strategySummary.title) + '</h4>' +
+          UETData.strategySummary.points.map(function (pt) { return '<div style="margin-top:10px;color:var(--text-secondary);"><strong>' + escapeHtml(pt.heading) + ':</strong> ' + escapeHtml(pt.text) + '</div>'; }).join('') +
         '</div>' +
         '<div class="card">' +
-          '<h3 style="margin-top:0;">Cấu trúc chính thức Khung Đào tạo CN8 (Mã ngành ' + meta.majorCode + ' — ' + meta.totalCredits + ' tín chỉ)</h3>' +
+          '<h3 style="margin-top:0;font-size:17px;">Cấu trúc chính thức Khung Đào tạo CN8 (Mã ngành ' + meta.majorCode + ' — ' + meta.totalCredits + ' tín chỉ)</h3>' +
           '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Khối kiến thức</th><th>Số TC</th><th>Chi tiết các học phần (Khóa QH-2025)</th></tr></thead><tbody>' + structRows + '</tbody></table></div>' +
           '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">' +
-            '<button class="btn btn-primary" data-jump-uet="electives">👉 Mở Bộ Tư Vấn Chọn 36 TC Tự Chọn</button>' +
-            '<button class="btn btn-secondary" data-jump-uet="semesters">📅 Xem Lộ trình Từng Học kỳ (HK1–HK8)</button>' +
+            '<button class="btn btn-primary" data-jump-uet="electives">Mở Bộ Tư Vấn Chọn 36 TC Tự Chọn →</button>' +
+            '<button class="btn btn-secondary" data-jump-uet="semesters">Xem Lộ trình Từng Học kỳ (HK1–HK8)</button>' +
           '</div>' +
         '</div>'
       );
@@ -1223,13 +1298,13 @@
             '<div class="elective-card ' + (checked ? 'selected' : '') + '" style="margin-bottom:8px;padding:12px;" data-uet-course="' + escapeHtml(c.code) + '">' +
               '<input type="checkbox" class="step-checkbox" style="margin-top:3px;"' + (checked ? ' checked' : '') + '>' +
               '<div style="flex:1;">' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><code>' + escapeHtml(c.code) + '</code><strong>' + escapeHtml(c.name) + '</strong><span class="badge badge-neutral">' + c.credits + ' TC</span><span class="badge badge-blue">' + escapeHtml(c.type) + '</span></div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><code>' + escapeHtml(c.code) + '</code><strong>' + escapeHtml(c.name) + '</strong><span class="badge">' + c.credits + ' TC</span><span class="badge">' + escapeHtml(c.type) + '</span></div>' +
                 '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">' + escapeHtml(c.relevance) + '</div>' +
               '</div>' +
             '</div>'
           );
         }).join('');
-        return '<div class="card" style="margin-bottom:16px;"><h3 style="margin:0 0 4px;">' + escapeHtml(sem.name) + '</h3><p style="margin:0 0 10px;color:var(--text-secondary);font-size:14px;"><strong>Trọng tâm kỳ:</strong> ' + escapeHtml(sem.focus) + '</p><div class="key-takeaway" style="margin:0 0 12px;"><strong>🎯 Mục tiêu song hành cùng App:</strong> ' + escapeHtml(sem.appGoal) + '</div>' + coursesHtml + '</div>';
+        return '<div class="card" style="margin-bottom:16px;"><h3 style="margin:0 0 4px;font-size:17px;">' + escapeHtml(sem.name) + '</h3><p style="margin:0 0 10px;color:var(--text-secondary);font-size:14px;"><strong>Trọng tâm kỳ:</strong> ' + escapeHtml(sem.focus) + '</p><div class="key-takeaway" style="margin:0 0 12px;"><strong>Mục tiêu song hành cùng App:</strong> ' + escapeHtml(sem.appGoal) + '</div>' + coursesHtml + '</div>';
       }).join('');
     } else {
       var fCred = (plan.foundation || []).length * 3;
@@ -1238,8 +1313,8 @@
       var presetsHtml = UETData.presets.map(function (pr) {
         var isCur = plan.trackPreset === pr.id;
         return (
-          '<div class="card card-compact" style="border:' + (isCur ? '2px solid var(--accent)' : '1px solid var(--border-color)') + ';">' +
-            '<span class="badge ' + (isCur ? 'badge-blue' : 'badge-neutral') + '">' + escapeHtml(pr.badge) + '</span>' +
+          '<div class="card card-compact" style="border:' + (isCur ? '1.5px solid var(--accent)' : '1px solid var(--border-color)') + ';">' +
+            '<span class="badge ' + (isCur ? 'badge-blue' : '') + '">' + escapeHtml(pr.badge) + '</span>' +
             '<h4 style="margin:8px 0 6px;">' + escapeHtml(pr.name) + '</h4>' +
             '<p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">' + escapeHtml(pr.description) + '</p>' +
             '<button class="btn btn-sm ' + (isCur ? 'btn-primary' : 'btn-secondary') + ' apply-preset-btn" data-preset="' + pr.id + '">' + (isCur ? '✓ Đang áp dụng lộ trình này' : 'Áp dụng lộ trình này') + '</button>' +
@@ -1250,25 +1325,25 @@
         var chosenList = plan[bucketKey] || [];
         var cards = bucketData.courses.map(function (c) {
           var isSel = chosenList.indexOf(c.code) !== -1;
-          var starCls = c.stars >= 5 ? 'badge-green' : (c.stars >= 4 ? 'badge-blue' : 'badge-neutral');
+          var starCls = c.stars >= 5 ? 'badge-green' : (c.stars >= 4 ? 'badge-blue' : '');
           return (
             '<div class="elective-card ' + (isSel ? 'selected' : '') + '" data-bucket="' + bucketKey + '" data-code="' + escapeHtml(c.code) + '">' +
               '<input type="checkbox" class="step-checkbox" style="margin-top:3px;"' + (isSel ? ' checked' : '') + '>' +
               '<div style="flex:1;">' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><code>' + escapeHtml(c.code) + '</code><strong>' + escapeHtml(c.name) + '</strong><span class="badge badge-neutral">' + c.credits + ' TC • ' + escapeHtml(c.semester) + '</span><span class="badge ' + starCls + '">' + escapeHtml(c.tag) + '</span></div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><code>' + escapeHtml(c.code) + '</code><strong>' + escapeHtml(c.name) + '</strong><span class="badge">' + c.credits + ' TC • ' + escapeHtml(c.semester) + '</span><span class="badge ' + starCls + '">' + escapeHtml(c.tag) + '</span></div>' +
                 '<div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">Tiên quyết: ' + escapeHtml(c.prereq) + '</div>' +
                 '<div style="font-size:13.5px;color:var(--text-secondary);margin-top:5px;">' + escapeHtml(c.reason) + '</div>' +
               '</div>' +
             '</div>'
           );
         }).join('');
-        return '<div class="card" style="margin-bottom:18px;"><h3 style="margin-top:0;">' + escapeHtml(bucketData.title) + '</h3><div style="display:flex;flex-direction:column;gap:10px;">' + cards + '</div></div>';
+        return '<div class="card" style="margin-bottom:18px;"><h3 style="margin-top:0;font-size:17px;">' + escapeHtml(bucketData.title) + '</h3><div style="display:flex;flex-direction:column;gap:8px;">' + cards + '</div></div>';
       };
       bodyHtml = (
-        '<div class="credit-sticky-bar"><div style="font-weight:700;">📊 Bộ đếm Tín chỉ Tự chọn đã chọn:</div><div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-          '<span class="badge ' + (fCred === 3 ? 'badge-green' : 'badge-amber') + '">Cơ sở ngành (II.1.2): ' + fCred + ' / 3 TC</span>' +
-          '<span class="badge ' + (cCred === 30 ? 'badge-green' : (cCred > 30 ? 'badge-red' : 'badge-amber')) + '">Cốt lõi ngành (II.2.2): ' + cCred + ' / 30 TC</span>' +
-          '<span class="badge ' + (sCred === 3 ? 'badge-green' : 'badge-amber') + '">Bổ trợ / Liên ngành (III): ' + sCred + ' / 3 TC</span>' +
+        '<div class="credit-sticky-bar"><div style="font-weight:600;font-size:13.8px;">Bộ đếm Tín chỉ Tự chọn đã chọn:</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<span class="badge ' + (fCred === 3 ? 'badge-green' : '') + '">Cơ sở (II.1.2): ' + fCred + ' / 3 TC</span>' +
+          '<span class="badge ' + (cCred === 30 ? 'badge-green' : (cCred > 30 ? 'badge-red' : '')) + '">Cốt lõi (II.2.2): ' + cCred + ' / 30 TC</span>' +
+          '<span class="badge ' + (sCred === 3 ? 'badge-green' : '') + '">Bổ trợ (III): ' + sCred + ' / 3 TC</span>' +
         '</div></div>' +
         '<div class="section-header" style="margin-top:0;"><h3 class="section-title">Chọn nhanh 1 trong 3 Định hướng Tự chọn Tối ưu</h3></div>' +
         '<div class="grid-3" style="margin-bottom:20px;">' + presetsHtml + '</div>' +
@@ -1281,14 +1356,29 @@
     main.innerHTML = tabsHtml + bodyHtml;
     main.querySelectorAll('[data-uettab]').forEach(function (btn) { btn.addEventListener('click', function () { viewState.uetTab = btn.getAttribute('data-uettab'); renderUETPage(main); }); });
     main.querySelectorAll('[data-jump-uet]').forEach(function (btn) { btn.addEventListener('click', function () { viewState.uetTab = btn.getAttribute('data-jump-uet'); renderUETPage(main); }); });
-    main.querySelectorAll('[data-uet-course]').forEach(function (card) { card.addEventListener('click', function () { State.toggleUETCourseDone(card.getAttribute('data-uet-course')); renderUETPage(main); }); });
-    main.querySelectorAll('.apply-preset-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var pr = UETData.presets.find(function (p) { return p.id === btn.getAttribute('data-preset'); });
-        if (pr) { State.applyElectivePreset(pr); showToast('Đã áp dụng: ' + pr.name); renderUETPage(main); }
+    main.querySelectorAll('[data-uet-course]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var keepY = window.scrollY;
+        State.toggleUETCourseDone(card.getAttribute('data-uet-course'));
+        renderUETPage(main);
+        window.scrollTo(0, keepY);
       });
     });
-    main.querySelectorAll('[data-bucket]').forEach(function (card) { card.addEventListener('click', function () { State.toggleElectiveChoice(card.getAttribute('data-bucket'), card.getAttribute('data-code')); renderUETPage(main); }); });
+    main.querySelectorAll('.apply-preset-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var keepY = window.scrollY;
+        var pr = UETData.presets.find(function (p) { return p.id === btn.getAttribute('data-preset'); });
+        if (pr) { State.applyElectivePreset(pr); showToast('Đã áp dụng: ' + pr.name); renderUETPage(main); window.scrollTo(0, keepY); }
+      });
+    });
+    main.querySelectorAll('[data-bucket]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var keepY = window.scrollY;
+        State.toggleElectiveChoice(card.getAttribute('data-bucket'), card.getAttribute('data-code'));
+        renderUETPage(main);
+        window.scrollTo(0, keepY);
+      });
+    });
   }
 
   // ============================================================================
@@ -1297,7 +1387,7 @@
   function renderToolsPage(main, subtool) {
     var activeTool = subtool || 'subnet';
     main.innerHTML = (
-      '<div class="section-header" style="margin-top:0;"><h1 class="section-title" style="font-size:24px;">🧰 Bộ Công Cụ Thực Hành &amp; Tra Cứu Nhanh</h1></div>' +
+      '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">Bộ Công Cụ Thực Hành &amp; Tra Cứu Nhanh</h1></div>' +
       '<div class="tabs-bar">' +
         '<a href="#/tools/subnet" class="tab-btn' + (activeTool === 'subnet' ? ' active' : '') + '">Subnetting &amp; VLSM</a>' +
         '<a href="#/tools/ios-cli" class="tab-btn' + (activeTool === 'ios-cli' ? ' active' : '') + '">Cisco IOS Simulator</a>' +
@@ -1325,7 +1415,7 @@
       return '<tr><td><code>' + escapeHtml(c.cmd) + '</code><div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Mode: ' + escapeHtml(c.mode) + '</div></td><td>' + escapeHtml(c.desc) + '</td><td><pre style="margin:0;font-family:var(--font-mono);font-size:12px;white-space:pre-wrap;">' + escapeHtml(c.example) + '</pre></td><td><button class="btn btn-secondary btn-sm cli-copy-btn" data-copy="' + escapeHtml(c.example) + '">Copy</button></td></tr>';
     }).join('');
     var glossaryCards = filteredGlossary.map(function (g) {
-      return '<div class="card card-compact"><strong style="color:var(--accent);">' + escapeHtml(g.term) + '</strong><p style="margin:6px 0 0;font-size:13.5px;color:var(--text-secondary);">' + escapeHtml(g.def) + '</p></div>';
+      return '<div class="card card-compact"><strong style="color:var(--text-primary);">' + escapeHtml(g.term) + '</strong><p style="margin:6px 0 0;font-size:13.5px;color:var(--text-secondary);">' + escapeHtml(g.def) + '</p></div>';
     }).join('');
 
     mount.innerHTML = (
@@ -1333,8 +1423,8 @@
         '<input id="cheat-search-input" class="form-input" style="max-width:360px;margin-bottom:10px;" value="' + escapeHtml(viewState.cheatQuery) + '" placeholder="Lọc lệnh Cisco IOS / Linux hoặc thuật ngữ...">' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + cats.map(function (c) { return '<button class="btn btn-sm ' + (viewState.cheatCategory === c ? 'btn-primary' : 'btn-secondary') + '" data-ccat="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>'; }).join('') + '</div>' +
       '</div>' +
-      '<div class="card" style="margin-bottom:22px;"><h3 style="margin-top:0;">Bảng Tra Cứu Lệnh (' + filteredCmds.length + ' lệnh)</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Câu lệnh</th><th>Công dụng</th><th>Ví dụ</th><th>Copy</th></tr></thead><tbody>' + (cmdRows || '<tr><td colspan="4">Không tìm thấy.</td></tr>') + '</tbody></table></div></div>' +
-      '<div class="section-header"><h3 class="section-title">📚 Từ Điển Thuật Ngữ Mạng (' + filteredGlossary.length + ' mục)</h3></div>' +
+      '<div class="card" style="margin-bottom:22px;"><h3 style="margin-top:0;font-size:17px;">Bảng Tra Cứu Lệnh (' + filteredCmds.length + ' lệnh)</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Câu lệnh</th><th>Công dụng</th><th>Ví dụ</th><th>Copy</th></tr></thead><tbody>' + (cmdRows || '<tr><td colspan="4">Không tìm thấy.</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="section-header"><h3 class="section-title">Từ Điển Thuật Ngữ Mạng (' + filteredGlossary.length + ' mục)</h3></div>' +
       '<div class="grid-2">' + glossaryCards + '</div>'
     );
     bindCopyButtons(mount);
@@ -1362,28 +1452,30 @@
     ];
 
     main.innerHTML = (
-      '<div class="section-header" style="margin-top:0;"><h1 class="section-title" style="font-size:24px;">🚀 Deploy Web (GitHub Pages / Vercel) &amp; Đồng Bộ User Cloud</h1></div>' +
-      '<div class="beginner-bridge" style="margin-top:0;">' +
-        '<strong>✅ Kiến trúc Static + BaaS sẵn sàng 100%:</strong> App hoạt động ngay trên trình duyệt với <code>.nojekyll</code>, GitHub Actions, <code>vercel.json</code>, và đã tích hợp sẵn hệ thống <strong>Đăng ký / Đăng nhập User</strong> hỗ trợ cả lưu tách biệt từng User trên trình duyệt lẫn đồng bộ đa thiết bị lên <strong>Supabase Cloud (Miễn phí)</strong>!' +
-      '</div>' +
+      '<div class="doc-container">' +
+        '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">Deploy Web (GitHub Pages / Vercel) &amp; Đồng Bộ User Cloud</h1></div>' +
+        '<div class="beginner-bridge" style="margin-top:0;">' +
+          '<strong>Kiến trúc Static + BaaS sẵn sàng 100%:</strong> App hoạt động ngay trên trình duyệt với <code>.nojekyll</code>, GitHub Actions, <code>vercel.json</code>, và đã tích hợp sẵn hệ thống <strong>Đăng ký / Đăng nhập User</strong> hỗ trợ cả lưu tách biệt từng User trên trình duyệt lẫn đồng bộ đa thiết bị lên <strong>Supabase Cloud (Miễn phí)</strong>.' +
+        '</div>' +
 
-      '<div class="card" style="margin-bottom:18px;">' +
-        '<h3 style="margin-top:0;">Bước 1: Bật Lưu Tiến Trình User Trên Cloud (Supabase Free — 2 phút)</h3>' +
-        '<ol style="color:var(--text-secondary);">' +
-          '<li>Đăng ký tài khoản miễn phí tại <a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a> → <strong>New Project</strong>.</li>' +
-          '<li>Vào mục <strong>SQL Editor</strong> ở thanh trái Supabase → dán đoạn SQL tạo bảng <code>user_progress</code> kèm bảo mật Row-Level Security (mỗi user chỉ đọc/ghi đúng dữ liệu của mình) và bấm <strong>Run</strong>:</li>' +
-        '</ol>' +
-        renderCLIBlock([{ cmd: CloudConfig.SUPABASE_SETUP_SQL, desc: 'Chạy 1 lần trong Supabase SQL Editor' }], 'SQL Tạo Bảng Lưu Tiến Trình User') +
-        '<p style="font-size:13.8px;color:var(--text-secondary);margin:10px 0 12px;">3. Vào <strong>Project Settings → API</strong> copy <code>Project URL</code> và <code>anon public key</code> dán vào file <code>js/cloud-config.js</code> (hoặc bấm nút dưới đây để nhập trực tiếp trong App). Sau khi deploy, mọi bạn sinh viên chỉ cần đăng ký bằng Email là tiến trình tự động đồng bộ xuyên máy tính &amp; điện thoại!</p>' +
-        '<button id="deploy-open-cloud-btn" class="btn btn-primary btn-sm">☁️ Mở Cấu Hình Kết Nối Cloud Ngay</button>' +
-      '</div>' +
+        '<div class="card" style="margin-bottom:18px;">' +
+          '<h3 style="margin-top:0;font-size:17px;">Bước 1: Bật Lưu Tiến Trình User Trên Cloud (Supabase Free — 2 phút)</h3>' +
+          '<ol style="color:var(--text-secondary);">' +
+            '<li>Đăng ký tài khoản miễn phí tại <a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a> → <strong>New Project</strong>.</li>' +
+            '<li>Vào mục <strong>SQL Editor</strong> ở thanh trái Supabase → dán đoạn SQL tạo bảng <code>user_progress</code> kèm bảo mật Row-Level Security (mỗi user chỉ đọc/ghi đúng dữ liệu của mình) và bấm <strong>Run</strong>:</li>' +
+          '</ol>' +
+          renderCLIBlock([{ cmd: CloudConfig.SUPABASE_SETUP_SQL, desc: 'Chạy 1 lần trong Supabase SQL Editor' }], 'SQL Tạo Bảng Lưu Tiến Trình User') +
+          '<p style="font-size:13.8px;color:var(--text-secondary);margin:10px 0 12px;">3. Vào <strong>Project Settings → API</strong> copy <code>Project URL</code> và <code>anon public key</code> dán vào file <code>js/cloud-config.js</code> (hoặc bấm nút dưới đây để nhập trực tiếp trong App).</p>' +
+          '<button id="deploy-open-cloud-btn" class="btn btn-primary btn-sm">Mở Cấu Hình Kết Nối Cloud Ngay</button>' +
+        '</div>' +
 
-      '<div class="card" style="margin-bottom:18px;">' +
-        '<h3 style="margin-top:0;">Bước 2: Đẩy lên GitHub &amp; Bật GitHub Pages / Vercel</h3>' +
-        renderCLIBlock(gitCmds, 'Push GitHub Repo') +
-        '<div class="grid-2" style="margin-top:14px;">' +
-          '<div class="card card-compact"><span class="badge badge-blue">GitHub Pages</span><p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 0;">Vào <strong>Settings → Pages → Source: GitHub Actions</strong> (hoặc branch <code>main</code>). Link web <code>https://&lt;user&gt;.github.io/uet-neteng-roadmap/</code> sẵn sàng sau 30 giây.</p></div>' +
-          '<div class="card card-compact"><span class="badge badge-purple">Vercel / Netlify</span><p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 0;">Import repository từ GitHub và nhấn <strong>Deploy</strong> (không cần Build Command, giữ nguyên thư mục gốc).</p></div>' +
+        '<div class="card" style="margin-bottom:18px;">' +
+          '<h3 style="margin-top:0;font-size:17px;">Bước 2: Đẩy lên GitHub &amp; Bật GitHub Pages / Vercel</h3>' +
+          renderCLIBlock(gitCmds, 'Push GitHub Repo') +
+          '<div class="grid-2" style="margin-top:14px;">' +
+            '<div class="card card-compact"><span class="badge">GitHub Pages</span><p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 0;">Vào <strong>Settings → Pages → Source: GitHub Actions</strong> (hoặc branch <code>main</code>). Link web <code>https://&lt;user&gt;.github.io/uet-neteng-roadmap/</code> sẵn sàng sau 30 giây.</p></div>' +
+            '<div class="card card-compact"><span class="badge">Vercel / Netlify</span><p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 0;">Import repository từ GitHub và nhấn <strong>Deploy</strong> (không cần Build Command, giữ nguyên thư mục gốc).</p></div>' +
+          '</div>' +
         '</div>' +
       '</div>'
     );
@@ -1395,7 +1487,7 @@
   }
 
   // ============================================================================
-  // Search, Modals & Hash Router
+  // Search, Collapsible Sidebar (Desktop & Split-Screen) & Hash Router
   // ============================================================================
   function bindCopyButtons(root) {
     root.querySelectorAll('.cli-copy-btn').forEach(function (btn) {
@@ -1447,7 +1539,7 @@
         dropdown.innerHTML = '<div style="padding:12px 14px;font-size:13.5px;color:var(--text-muted);">Không tìm thấy kết quả cho "' + escapeHtml(query) + '"</div>';
       } else {
         dropdown.innerHTML = top.map(function (r) {
-          return '<div class="search-result-item" data-href="' + r.hash + '"><span class="search-result-type">' + escapeHtml(r.type) + '</span><div style="min-width:0;"><div style="font-weight:700;font-size:13.5px;">' + escapeHtml(r.title) + '</div><div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(r.sub) + '</div></div></div>';
+          return '<div class="search-result-item" data-href="' + r.hash + '"><span class="search-result-type">' + escapeHtml(r.type) + '</span><div style="min-width:0;"><div style="font-weight:600;font-size:13.5px;">' + escapeHtml(r.title) + '</div><div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(r.sub) + '</div></div></div>';
         }).join('');
       }
       dropdown.classList.add('open');
@@ -1470,10 +1562,38 @@
     var sidebar = document.getElementById('sidebar');
     var backdrop = document.getElementById('sidebar-backdrop');
     var menuToggle = document.getElementById('menu-toggle');
-    function closeDrawer() { sidebar.classList.remove('open'); backdrop.classList.remove('open'); }
-    if (menuToggle) menuToggle.addEventListener('click', function () { sidebar.classList.toggle('open'); backdrop.classList.toggle('open'); });
+
+    try {
+      if (localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') {
+        document.body.classList.add('sidebar-collapsed');
+      }
+    } catch (e) {}
+
+    function closeDrawer() {
+      sidebar.classList.remove('open');
+      backdrop.classList.remove('open');
+    }
+
+    function toggleSidebarPanel() {
+      if (window.innerWidth > 1040) {
+        var isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+        try { localStorage.setItem(SIDEBAR_STORAGE_KEY, isCollapsed ? '1' : '0'); } catch (e) {}
+      } else {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      }
+    }
+
+    if (menuToggle) menuToggle.addEventListener('click', toggleSidebarPanel);
     if (backdrop) backdrop.addEventListener('click', closeDrawer);
     document.querySelectorAll('.sidebar-nav .nav-item').forEach(function (el) { el.addEventListener('click', closeDrawer); });
+
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebarPanel();
+      }
+    });
 
     var themeBtn = document.getElementById('theme-toggle');
     if (themeBtn) themeBtn.addEventListener('click', function () { State.toggleTheme(); syncChrome(getCurrentRouteKey()); });
