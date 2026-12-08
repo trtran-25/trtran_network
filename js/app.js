@@ -431,7 +431,11 @@
 
     var themeBtn = document.getElementById('theme-toggle');
     if (themeBtn) {
-      themeBtn.innerHTML = (st.theme === 'dark' ? ICONS.sun + ' <span>Sáng</span>' : ICONS.moon + ' <span>Tối</span>');
+      themeBtn.innerHTML = (st.theme === 'dark' ? ICONS.sun + ' <span class="hide-sm">Sáng</span>' : ICONS.moon + ' <span class="hide-sm">Tối</span>');
+    }
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', st.theme === 'dark' ? '#0f131a' : '#ffffff');
     }
     var backupBtn = document.getElementById('backup-open-btn');
     if (backupBtn) {
@@ -469,7 +473,7 @@
       }
     }
 
-    document.querySelectorAll('#top-nav .top-nav-link').forEach(function (el) {
+    document.querySelectorAll('#top-nav .top-nav-link, #mobile-bottom-nav .mobile-tab-link').forEach(function (el) {
       var r = el.getAttribute('data-route');
       var active = false;
       if (r === 'dashboard' && (currentRoute === 'dashboard' || currentRoute === 'lesson' || currentRoute === 'lab' || currentRoute === 'lessons' || currentRoute === 'labs')) active = true;

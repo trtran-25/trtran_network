@@ -46,8 +46,9 @@
   --radius-lg: 14px;
   --sidebar-width: 300px;
   --topbar-height: 60px;
-  --font-sans: "Be Vietnam Pro", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", "Cascadia Code", Consolas, monospace;
 }
 
 [data-theme="dark"] {
@@ -92,6 +93,8 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -101,7 +104,29 @@ body {
   color: var(--text-primary);
   line-height: 1.72;
   font-size: 15.5px;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+h1, h2, h3,
+.doc-title,
+.coursera-hero h1,
+.section-title,
+.brand-title,
+.stat-value {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+}
+
+img, svg {
+  max-width: 100%;
+}
+
+button, a, input, select, textarea {
+  touch-action: manipulation;
 }
 
 a {
@@ -551,6 +576,7 @@ body.in-course-player .menu-toggle {
 .course-syllabus-nav {
   flex: 1;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 8px 0 16px;
 }
 
@@ -994,7 +1020,7 @@ body.in-course-player .menu-toggle {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
   gap: 12px;
   margin-bottom: 22px;
 }
@@ -1026,13 +1052,13 @@ body.in-course-player .menu-toggle {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
   gap: 14px;
 }
 
 .grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
   gap: 14px;
 }
 
@@ -1401,7 +1427,7 @@ body.in-course-player .menu-toggle {
 
 .packet-fields-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
   gap: 8px;
   margin-top: 12px;
 }
@@ -1465,6 +1491,7 @@ body.in-course-player .menu-toggle {
 
 .data-table-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 12px 0;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -1611,6 +1638,7 @@ body.in-course-player .menu-toggle {
   font-size: 13.2px;
   line-height: 1.6;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .cli-item {
@@ -1811,7 +1839,7 @@ body.in-course-player .menu-toggle {
 
 .binary-octets-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 12px;
   margin: 14px 0;
 }
@@ -2048,8 +2076,51 @@ body.in-course-player .menu-toggle {
 }
 
 /* ============================================================================
-   Responsive Breakpoints (Coursera Mobile + Half-Screen Packet Tracer Mode)
+   iOS-Style Mobile Bottom Tab Bar & Responsive Breakpoints
    ============================================================================ */
+
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 48;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border-top: 1px solid var(--border-color);
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+}
+
+[data-theme="dark"] .mobile-bottom-nav {
+  background: rgba(21, 26, 35, 0.9);
+}
+
+.mobile-tab-link {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  font-size: 10.8px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: 10px;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.mobile-tab-link:hover {
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.mobile-tab-link.active {
+  color: var(--accent);
+}
 
 @media (max-width: 1260px) {
   .hide-md { display: none; }
@@ -2058,7 +2129,14 @@ body.in-course-player .menu-toggle {
 @media (max-width: 1180px) {
   .top-nav { display: none; }
   .menu-toggle { display: inline-flex; }
+  .mobile-bottom-nav { display: flex; }
   .search-box-wrap { flex: 1; max-width: 300px; }
+  .main-content { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .course-sidebar {
+    width: min(86vw, 310px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
 
 @media (max-width: 1080px) {
@@ -2070,14 +2148,88 @@ body.in-course-player .menu-toggle {
 }
 
 @media (max-width: 680px) {
-  .topbar { padding: 0 12px; gap: 8px; }
-  .pill-stat.hide-sm { display: none; }
+  body { font-size: 15px; }
+  .prose-content p { font-size: 15.2px; line-height: 1.72; }
+
+  .topbar { padding: 0 10px; gap: 6px; }
+  .brand-sub { display: none; }
+  .hide-sm { display: none !important; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .user-chip { padding: 3px; }
   .user-chip-meta { display: none; }
-  .search-box-wrap { min-width: 110px; max-width: 170px; }
-  .main-content { padding: 18px 16px 56px; }
-  .doc-title { font-size: 21.5px; }
-  .coursera-hero { padding: 20px; }
-  .coursera-hero h1 { font-size: 21.5px; }
+
+  .search-box-wrap { flex: 1; min-width: 0; max-width: none; }
+  .search-results-dropdown {
+    position: fixed;
+    top: calc(var(--topbar-height) + 6px);
+    left: 10px;
+    right: 10px;
+    min-width: 0;
+    max-height: 62vh;
+  }
+
+  /* Prevent iPhone Safari auto-zoom on form fields */
+  .search-input,
+  .form-input,
+  .form-select,
+  .notes-textarea,
+  .ios-cmd-input {
+    font-size: 16px;
+  }
+
+  .main-content { padding: 14px 12px calc(88px + env(safe-area-inset-bottom)); }
+  .card { padding: 15px 14px; }
+  .coursera-hero { padding: 18px 16px; gap: 16px; }
+  .coursera-hero h1, .doc-title { font-size: 21px; }
+  .section-title { font-size: 17.5px; }
+  .module-acc-header { padding: 14px; gap: 10px; }
+  .module-acc-body { padding: 6px 12px 12px; }
+  .home-syllabus-row { padding: 11px 12px; gap: 10px; }
+  .quiz-box { padding: 15px 14px; }
+  .lab-step-card { padding: 14px; }
+  .walkthrough-card { padding: 14px; }
+  .packet-header-card { padding: 14px; }
+  .topology-box { padding: 12px; }
+
+  .tabs-bar {
+    gap: 16px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 42px;
+  }
+
+  .btn { min-height: 40px; }
+  .player-action-bar { flex-direction: column; align-items: stretch; }
+  .player-action-bar .btn { width: 100%; }
   .walkthrough-steps-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tabs-bar { gap: 14px; }
+  .walkthrough-controls { flex-wrap: wrap; }
+  .credit-sticky-bar { top: calc(var(--topbar-height) + 4px); padding: 10px 12px; }
+
+  .data-table { font-size: 13px; }
+  .data-table th, .data-table td { padding: 8px 10px; }
+
+  /* Native iOS bottom-sheet modal style on phones */
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal-card {
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    max-height: 88vh;
+    padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  .ios-screen { height: 270px; font-size: 12.5px; }
+  .toast { left: 12px; right: 12px; text-align: center; }
+}
+
+@media (max-width: 430px) {
+  .brand-name-wrap { display: none; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bit-cell { width: 20px; height: 24px; font-size: 11.5px; }
 }
