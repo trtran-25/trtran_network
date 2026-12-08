@@ -10,6 +10,24 @@ const DEFAULT_MODEL_CASCADE = [
   'gemini-2.5-flash',
 ];
 
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const MAX_IMAGE_BASE64_LEN = 4500000;
+
+function sanitizeImages(rawImages, maxCount = 3) {
+  if (!Array.isArray(rawImages)) return [];
+  const valid = [];
+  for (const item of rawImages) {
+    if (!item || typeof item.mimeType !== 'string' || typeof item.data !== 'string') continue;
+    const mimeType = item.mimeType.trim().toLowerCase();
+    if (!ALLOWED_IMAGE_MIMES.has(mimeType)) continue;
+    const cleanData = item.data.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+    if (!cleanData || cleanData.length > MAX_IMAGE_BASE64_LEN) continue;
+    valid.push({ mimeType, data: cleanData });
+    if (valid.length >= maxCount) break;
+  }
+  return valid;
+}
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -49,6 +67,7 @@ function buildSystemInstruction(pageContext, siteMap) {
     '   - Không bịa đặt thông số thiết bị hay kết quả không có trong `ACTIVE_PAGE_CONTEXT` hoặc câu hỏi của người dùng; nếu thiếu thông số (ví dụ chưa biết IP/mask/mode IOS), hãy nêu rõ giả định hoặc hỏi lại ngắn gọn 1–2 ý cần thiết.',
     '3. **Điều hướng thông minh**: Khi gợi ý học viên xem thêm bài học, bài lab hoặc video liên quan trên web, hãy dùng đúng route hash từ `SITE_MAP` (ví dụ `[OSPF](file-or-hash:#/lesson/p3-ospf)` -> thực tế trong web chỉ cần viết đường dẫn dạng `#/lesson/p3-ospf`, `#/lab/lab-05-ospf-multiarea`, `#/ccna/ccna-day-26`, `#/tools/subnet`, `#/tools/ios-cli`, `#/sources`) để giao diện tự biến thành link bấm được.',
     '4. **Phong cách**: Tiếng Việt tự nhiên, súc tích, thuật ngữ mạng giữ tiếng Anh chuẩn (VLAN, Trunk, 802.1Q, RSTP, OSPF, NAT, ACL, BGP...) kèm giải thích dễ hiểu cho người mới.',
+    '5. **Đọc & Phân tích Hình ảnh (Vision)**: Khi học viên gửi kèm ảnh (sơ đồ Packet Tracer, terminal Cisco IOS, Wireshark, bảng chia IP / đề thi CCNA), hãy quan sát kỹ nhãn cổng (`Fa0/x`, `G0/x`), màu đèn link (xanh/cam/đỏ), dòng nhắc lệnh & thông báo lỗi `%...`, IP/Mask ghi trong ảnh; trích dẫn chính xác thông số đọc được từ ảnh, đối chiếu với `ACTIVE_PAGE_CONTEXT` và hướng dẫn từng bước xử lý cụ thể.',
     '',
     '## ACTIVE_PAGE_CONTEXT (Trạng thái trang người dùng đang mở)',
     '```json',
@@ -62,19 +81,53 @@ function buildSystemInstruction(pageContext, siteMap) {
   ].join('\n');
 }
 
-function buildContents(history, message) {
+function buildContents(history, message, validImages) {
   const contents = [];
+  let attachedHistoryImages = false;
+
   if (Array.isArray(history)) {
     const recent = history.slice(-10);
-    for (const turn of recent) {
-      if (!turn || typeof turn.text !== 'string') continue;
-      const text = clipText(turn.text, 3000);
-      if (!text) continue;
+    let lastImageTurnIdx = -1;
+    for (let i = recent.length - 1; i >= 0; i--) {
+      if (recent[i] && recent[i].role !== 'model' && Array.isArray(recent[i].images) && recent[i].images.length > 0) {
+        lastImageTurnIdx = i;
+        break;
+      }
+    }
+
+    for (let i = 0; i < recent.length; i++) {
+      const turn = recent[i];
+      if (!turn) continue;
       const role = turn.role === 'model' ? 'model' : 'user';
-      contents.push({ role, parts: [{ text }] });
+      const parts = [];
+
+      if (role === 'user' && i === lastImageTurnIdx && !attachedHistoryImages) {
+        const histImgs = sanitizeImages(turn.images, 2);
+        for (const img of histImgs) {
+          parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+        }
+        if (histImgs.length > 0) attachedHistoryImages = true;
+      }
+
+      const text = typeof turn.text === 'string' ? clipText(turn.text, 3000) : '';
+      if (text) {
+        parts.push({ text });
+      } else if (parts.length > 0) {
+        parts.push({ text: 'Hãy phân tích hình ảnh đính kèm.' });
+      }
+
+      if (parts.length > 0) {
+        contents.push({ role, parts });
+      }
     }
   }
-  contents.push({ role: 'user', parts: [{ text: message }] });
+
+  const curParts = [];
+  for (const img of validImages || []) {
+    curParts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+  }
+  curParts.push({ text: message });
+  contents.push({ role: 'user', parts: curParts });
   return contents;
 }
 
@@ -122,14 +175,20 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: 'Dữ liệu JSON không hợp lệ.' }, 400);
   }
 
-  const message = clipText(body?.message, 4000);
-  if (!message) {
-    return jsonResponse({ error: 'Vui lòng nhập nội dung câu hỏi.' }, 400);
+  const validImages = sanitizeImages(body?.images, 3);
+  let message = clipText(body?.message, 4000);
+  if (!message && validImages.length === 0) {
+    return jsonResponse({ error: 'Vui lòng nhập câu hỏi hoặc đính kèm hình ảnh.' }, 400);
+  }
+  if (!message && validImages.length > 0) {
+    message = 'Hãy phân tích chi tiết hình ảnh này (sơ đồ mạng, lệnh CLI, lỗi cấu hình hoặc đề bài) và hướng dẫn cách giải quyết.';
   }
 
   const systemInstruction = buildSystemInstruction(body?.pageContext, body?.siteMap);
-  const contents = buildContents(body?.history, message);
+  const contents = buildContents(body?.history, message, validImages);
   const cascade = buildModelCascade(context.env?.GEMINI_MODEL);
+  const hasImages =
+    validImages.length > 0 || contents.some((c) => c.parts.some((p) => Boolean(p.inlineData)));
 
   const payload = {
     systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -144,9 +203,15 @@ export async function onRequestPost(context) {
   let lastError = '';
 
   for (const model of cascade) {
-    const modelTimeoutMs = model === 'gemini-4-hydrogen' ? 6500 : 9500;
+    const modelTimeoutMs = hasImages
+      ? model === 'gemini-4-hydrogen'
+        ? 11000
+        : 16500
+      : model === 'gemini-4-hydrogen'
+        ? 6500
+        : 9500;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort('timeout'), modelTimeoutMs + 1000);
+    const timer = setTimeout(() => controller.abort('timeout'), modelTimeoutMs + 1200);
 
     try {
       let res;

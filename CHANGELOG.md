@@ -4,6 +4,12 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+### Added
+- **Đọc & Phân tích Hình ảnh (Multimodal Vision) cho AI Network Tutor:** Hỗ trợ gửi tối đa 3 ảnh mỗi lượt qua nút chọn ảnh, dán từ clipboard (`Ctrl+V`) hoặc kéo-thả thẳng vào khung chat ([js/ai-tutor.js](js/ai-tutor.js), [functions/api/chat.js](functions/api/chat.js)).
+- **Nén ảnh phía trình duyệt & Lightbox:** Tự động resize/nén JPEG phía client (tối đa `1440px`), lưu thumbnail nhẹ trong `localStorage`, giữ ảnh lượt gần nhất cho câu hỏi nối tiếp và bấm vào ảnh để phóng to xem chi tiết ([css/styles.css](css/styles.css)).
+
 ## [1.2.1] - 2026-12-09
 
 ### Fixed

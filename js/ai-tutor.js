@@ -11,7 +11,16 @@
 
   const API_ENDPOINT = '/api/chat';
   const STORAGE_KEY_HISTORY = 'neteng_ai_history_v1';
+  const MAX_IMAGES_PER_MSG = 3;
+  const MAX_IMAGE_DIM = 1440;
+  const THUMB_DIM = 240;
 
+  const ATTACH_ICON_SVG =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>' +
+    '<circle cx="8.5" cy="8.5" r="1.5"/>' +
+    '<polyline points="21 15 16 10 5 21"/>' +
+    '</svg>';
   const SEND_ICON_SVG =
     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
   const STOP_ICON_SVG =
@@ -21,7 +30,8 @@
     isOpen: false,
     isLoading: false,
     lastModel: 'gemini-4-hydrogen',
-    history: [], // [{ role: 'user'|'model', text: string, model?: string }]
+    history: [], // [{ role: 'user'|'model', text: string, model?: string, images?: [] }]
+    pendingImages: [], // [{ id, name, mimeType, data, thumbUrl, previewUrl }]
     domReady: false,
     abortController: null,
     requestId: 0,
@@ -493,7 +503,15 @@
     };
   }
 
-  function offlineFallback(userMsg, ctx) {
+  function offlineFallback(userMsg, ctx, hasImages) {
+    if (hasImages) {
+      return (
+        'Tính năng **đọc & phân tích hình ảnh (Vision)** cần kết nối tới máy chủ Gemini online (`https://trtran.pages.dev`). ' +
+        'Hiện tại bạn đang ở chế độ cục bộ (`file://`) hoặc mất kết nối mạng nên chưa thể đọc ảnh.\n\n' +
+        'Nếu câu hỏi có kèm IP/CIDR hoặc từ khóa lệnh CLI, bạn có thể gõ trực tiếp nội dung vào khung chat để dùng bộ tra cứu Offline.'
+      );
+    }
+
     const NE = window.NetEng || {};
     const lower = userMsg.toLowerCase();
 
@@ -570,9 +588,147 @@
     }
   }
 
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+        reject(new Error('Chỉ hỗ trợ ảnh PNG, JPG, WEBP hoặc GIF.'));
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        reject(new Error('Ảnh quá lớn (tối đa 15 MB trước khi nén).'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được file ảnh.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ.'));
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width || 1;
+            let h = img.naturalHeight || img.height || 1;
+            const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(w, h));
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx2d = canvas.getContext('2d');
+            ctx2d.fillStyle = '#ffffff';
+            ctx2d.fillRect(0, 0, w, h);
+            ctx2d.drawImage(img, 0, 0, w, h);
+
+            const previewUrl = canvas.toDataURL('image/jpeg', 0.86);
+            const data = previewUrl.split(',')[1] || '';
+
+            const tScale = Math.min(1, THUMB_DIM / Math.max(w, h));
+            const tw = Math.max(1, Math.round(w * tScale));
+            const th = Math.max(1, Math.round(h * tScale));
+            const tCanvas = document.createElement('canvas');
+            tCanvas.width = tw;
+            tCanvas.height = th;
+            const tCtx = tCanvas.getContext('2d');
+            tCtx.fillStyle = '#ffffff';
+            tCtx.fillRect(0, 0, tw, th);
+            tCtx.drawImage(canvas, 0, 0, tw, th);
+            const thumbUrl = tCanvas.toDataURL('image/jpeg', 0.72);
+
+            resolve({
+              id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              name: file.name || 'screenshot.jpg',
+              mimeType: 'image/jpeg',
+              data,
+              previewUrl,
+              thumbUrl,
+            });
+          } catch {
+            reject(new Error('Không thể xử lý ảnh trên trình duyệt.'));
+          }
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPendingAttachments() {
+    const bar = document.getElementById('ai-attachments-bar');
+    if (!bar) return;
+    if (uiState.pendingImages.length === 0) {
+      bar.hidden = true;
+      bar.innerHTML = '';
+      return;
+    }
+    bar.hidden = false;
+    bar.innerHTML = uiState.pendingImages
+      .map(
+        (img) =>
+          '<div class="ai-att-item">' +
+          '<img src="' +
+          escapeHtml(img.thumbUrl || img.previewUrl) +
+          '" alt="' +
+          escapeHtml(img.name) +
+          '" data-zoom-src="' +
+          escapeHtml(img.previewUrl || img.thumbUrl) +
+          '">' +
+          '<button type="button" class="ai-att-remove" data-remove-img="' +
+          escapeHtml(img.id) +
+          '" aria-label="Xóa ảnh" title="Xóa ảnh">&times;</button>' +
+          '</div>'
+      )
+      .join('');
+  }
+
+  async function handleIncomingFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && /^image\//i.test(f.type));
+    if (files.length === 0) return;
+
+    const remaining = MAX_IMAGES_PER_MSG - uiState.pendingImages.length;
+    if (remaining <= 0) {
+      notify('Tối đa ' + MAX_IMAGES_PER_MSG + ' ảnh mỗi lượt gửi.', 'info');
+      return;
+    }
+
+    if (files.length > remaining) {
+      notify('Chỉ lấy thêm ' + remaining + ' ảnh (tối đa ' + MAX_IMAGES_PER_MSG + ' ảnh/lượt).', 'info');
+    }
+
+    const batch = files.slice(0, remaining);
+    for (const file of batch) {
+      try {
+        const processed = await compressImageFile(file);
+        uiState.pendingImages.push(processed);
+      } catch (err) {
+        notify(err.message || 'Không thể đính kèm ảnh.', 'error');
+      }
+    }
+    renderPendingAttachments();
+    const input = document.getElementById('ai-input');
+    if (input) input.focus();
+  }
+
   function saveHistory() {
     try {
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(uiState.history.slice(-16)));
+      const sliced = uiState.history.slice(-16);
+      let keptThumbs = 0;
+      const serializable = [];
+      for (let i = sliced.length - 1; i >= 0; i--) {
+        const t = sliced[i];
+        if (!t) continue;
+        const copy = { role: t.role, text: t.text };
+        if (t.model) copy.model = t.model;
+        if (Array.isArray(t.images) && t.images.length > 0 && keptThumbs < 4) {
+          copy.images = t.images.map((im) => ({
+            name: im.name || 'image.jpg',
+            mimeType: im.mimeType || 'image/jpeg',
+            thumbUrl: im.thumbUrl || '',
+          }));
+          keptThumbs += 1;
+        }
+        serializable.unshift(copy);
+      }
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(serializable));
     } catch {
       // ignore storage quota errors
     }
@@ -622,16 +778,28 @@
       '<div class="ai-context-bar" id="ai-context-bar">Đang đọc ngữ cảnh trang…</div>',
       '<div class="ai-messages" id="ai-messages"></div>',
       '<div class="ai-quick-chips" id="ai-quick-chips"></div>',
+      '<div class="ai-attachments-bar" id="ai-attachments-bar" hidden></div>',
       '<form class="ai-input-bar" id="ai-chat-form">',
-      '  <textarea id="ai-input" rows="1" placeholder="Hỏi bài học, subnet, hoặc dán lỗi Cisco IOS..." aria-label="Nhập câu hỏi cho AI Tutor"></textarea>',
+      '  <input type="file" id="ai-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>',
+      '  <button type="button" id="ai-attach-btn" class="ai-attach-btn" title="Đính kèm ảnh (hoặc Ctrl+V dán ảnh)" aria-label="Đính kèm ảnh">' +
+        ATTACH_ICON_SVG +
+        '</button>',
+      '  <textarea id="ai-input" rows="1" placeholder="Hỏi bài, dán ảnh (Ctrl+V) hoặc gửi lỗi CLI..." aria-label="Nhập câu hỏi cho AI Tutor"></textarea>',
       '  <button type="submit" id="ai-send-btn" class="ai-send-btn" aria-label="Gửi câu hỏi">',
-      '    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+      '    ' + SEND_ICON_SVG,
       '  </button>',
       '</form>',
     ].join('\n');
 
+    const lightbox = document.createElement('div');
+    lightbox.id = 'ai-img-lightbox';
+    lightbox.className = 'ai-lightbox';
+    lightbox.hidden = true;
+    lightbox.innerHTML = '<img id="ai-lightbox-img" alt="Xem ảnh phóng to">';
+
     document.body.appendChild(fab);
     document.body.appendChild(panel);
+    document.body.appendChild(lightbox);
 
     bindPanelEvents();
     uiState.domReady = true;
@@ -724,7 +892,7 @@
       formatMessageHtml(
         'Xin chào! Mình là **trtran AI Tutor**. Mình đang đọc trực tiếp ngữ cảnh `' +
           ctx.badgeLabel +
-          '`.\n\nBạn có thể hỏi bất cứ vấn đề nào về bài học, nhờ giải **Subnet/VLSM**, hoặc dán cấu hình **Cisco IOS** bị lỗi để mình debug từng dòng!'
+          '`.\n\nBạn có thể hỏi bất cứ vấn đề nào về bài học, nhờ giải **Subnet/VLSM**, dán cấu hình **Cisco IOS**, hoặc **gửi / dán ảnh (`Ctrl+V`)** sơ đồ Packet Tracer & màn hình lỗi để mình đọc ảnh và hướng dẫn xử lý!'
       ) +
       '</div>' +
       '</div>';
@@ -732,6 +900,31 @@
     const turnsHtml = uiState.history
       .map((turn) => {
         const isUser = turn.role === 'user';
+        const imgsHtml =
+          Array.isArray(turn.images) && turn.images.length > 0
+            ? '<div class="ai-msg-images">' +
+              turn.images
+                .map((im) => {
+                  const src = im.previewUrl || im.thumbUrl || '';
+                  if (!src) return '';
+                  return (
+                    '<img class="ai-msg-img" src="' +
+                    escapeHtml(src) +
+                    '" alt="' +
+                    escapeHtml(im.name || 'Ảnh đính kèm') +
+                    '" data-zoom-src="' +
+                    escapeHtml(src) +
+                    '">'
+                  );
+                })
+                .join('') +
+              '</div>'
+            : '';
+        const textHtml = isUser
+          ? turn.text
+            ? '<div class="ai-msg-text">' + escapeHtml(turn.text).replace(/\n/g, '<br>') + '</div>'
+            : ''
+          : formatMessageHtml(turn.text);
         const meta =
           !isUser && turn.model
             ? '<div class="ai-msg-meta">' + escapeHtml(turn.model) + '</div>'
@@ -741,7 +934,8 @@
           (isUser ? 'ai-msg-user' : 'ai-msg-bot') +
           '">' +
           '<div class="ai-msg-bubble">' +
-          (isUser ? escapeHtml(turn.text).replace(/\n/g, '<br>') : formatMessageHtml(turn.text)) +
+          imgsHtml +
+          textHtml +
           meta +
           '</div>' +
           '</div>'
@@ -780,11 +974,15 @@
 
   async function sendMessage(rawText) {
     const text = String(rawText || '').trim();
-    if (!text) return;
+    const attached = uiState.pendingImages.slice();
+    if (!text && attached.length === 0) return;
 
     if (uiState.isLoading) {
       abortActiveRequest();
     }
+
+    uiState.pendingImages = [];
+    renderPendingAttachments();
 
     const input = document.getElementById('ai-input');
     if (input) {
@@ -805,9 +1003,53 @@
       siteMap = {};
     }
 
-    const historyToSend = uiState.history.slice(-10).map((t) => ({ role: t.role, text: t.text }));
+    const recentSlice = uiState.history.slice(-10);
+    let lastHistImgIdx = -1;
+    for (let i = recentSlice.length - 1; i >= 0; i--) {
+      const h = recentSlice[i];
+      if (h && h.role !== 'model' && Array.isArray(h.images) && h.images.some((im) => im.data)) {
+        lastHistImgIdx = i;
+        break;
+      }
+    }
 
-    uiState.history.push({ role: 'user', text });
+    const historyToSend = recentSlice.map((t, idx) => {
+      const turn = { role: t.role, text: t.text || '' };
+      if (idx === lastHistImgIdx && Array.isArray(t.images)) {
+        const imgs = t.images
+          .filter((im) => im && im.data)
+          .slice(0, 2)
+          .map((im) => ({ mimeType: im.mimeType, data: im.data }));
+        if (imgs.length > 0) turn.images = imgs;
+      }
+      return turn;
+    });
+
+    if (attached.length > 0) {
+      // Keep base64 payload only on latest image turn in RAM
+      for (const prev of uiState.history) {
+        if (Array.isArray(prev.images)) {
+          prev.images.forEach((im) => {
+            delete im.data;
+            delete im.previewUrl;
+          });
+        }
+      }
+    }
+
+    uiState.history.push({
+      role: 'user',
+      text,
+      images: attached.length
+        ? attached.map((im) => ({
+            name: im.name,
+            mimeType: im.mimeType,
+            data: im.data,
+            previewUrl: im.previewUrl,
+            thumbUrl: im.thumbUrl,
+          }))
+        : undefined,
+    });
     uiState.isLoading = true;
     syncSendButtonState();
     saveHistory();
@@ -817,25 +1059,31 @@
     uiState.abortController = controller;
     const myReqId = ++uiState.requestId;
     let timedOut = false;
+    const clientTimeoutMs = attached.length > 0 ? 34000 : 22000;
     const clientTimer = setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 22000);
+    }, clientTimeoutMs);
 
     try {
       if (window.location.protocol === 'file:') {
         throw new Error('local_file_mode');
       }
 
+      const reqBody = {
+        message: text,
+        history: historyToSend,
+        pageContext: ctx,
+        siteMap,
+      };
+      if (attached.length > 0) {
+        reqBody.images = attached.map((im) => ({ mimeType: im.mimeType, data: im.data }));
+      }
+
       const res = await fetch(API_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          history: historyToSend,
-          pageContext: ctx,
-          siteMap,
-        }),
+        body: JSON.stringify(reqBody),
         signal: controller.signal,
       });
 
@@ -856,13 +1104,13 @@
       if (myReqId !== uiState.requestId && !timedOut) {
         return;
       }
-      const fallback = offlineFallback(text, ctx);
+      const fallback = offlineFallback(text, ctx, attached.length > 0);
       const isExpectedOffline =
         err.message === 'local_file_mode' || err.name === 'TypeError' || /Failed to fetch/i.test(err.message);
       let replyText;
       if (timedOut) {
         replyText =
-          '⚠️ **Kết nối Gemini phản hồi quá 22 giây (đã tự ngắt để tránh treo).** Bạn có thể gửi lại câu hỏi sau vài giây.\n\n' +
+          '⚠️ **Kết nối Gemini phản hồi quá lâu (đã tự ngắt để tránh treo).** Bạn có thể gửi lại câu hỏi sau vài giây.\n\n' +
           fallback;
       } else if (isExpectedOffline) {
         replyText = fallback;
@@ -897,6 +1145,10 @@
     const form = document.getElementById('ai-chat-form');
     const input = document.getElementById('ai-input');
     const sendBtn = document.getElementById('ai-send-btn');
+    const attachBtn = document.getElementById('ai-attach-btn');
+    const fileInput = document.getElementById('ai-file-input');
+    const lightbox = document.getElementById('ai-img-lightbox');
+    const lightboxImg = document.getElementById('ai-lightbox-img');
     const panel = document.getElementById('ai-tutor-panel');
 
     if (fab) {
@@ -909,11 +1161,23 @@
       resetBtn.addEventListener('click', () => {
         abortActiveRequest();
         uiState.history = [];
+        uiState.pendingImages = [];
         uiState.lastContextSig = '';
+        renderPendingAttachments();
         saveHistory();
         refreshContextUi();
         renderMessages();
         notify('Đã làm mới hội thoại AI Tutor.', 'success');
+      });
+    }
+
+    if (attachBtn && fileInput) {
+      attachBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files.length > 0) {
+          handleIncomingFiles(fileInput.files);
+          fileInput.value = '';
+        }
       });
     }
 
@@ -931,7 +1195,7 @@
     if (form && input) {
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (uiState.isLoading && !input.value.trim()) {
+        if (uiState.isLoading && !input.value.trim() && uiState.pendingImages.length === 0) {
           abortActiveRequest();
           renderMessages();
           notify('Đã dừng yêu cầu AI.', 'info');
@@ -954,7 +1218,66 @@
     }
 
     if (panel) {
+      panel.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const pastedImages = [];
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.kind === 'file' && item.type && item.type.indexOf('image/') === 0) {
+            const f = item.getAsFile();
+            if (f) pastedImages.push(f);
+          }
+        }
+        if (pastedImages.length > 0) {
+          e.preventDefault();
+          handleIncomingFiles(pastedImages);
+        }
+      });
+
+      panel.addEventListener('dragover', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          e.preventDefault();
+          panel.classList.add('is-dragover');
+        }
+      });
+
+      panel.addEventListener('dragleave', (e) => {
+        if (!panel.contains(e.relatedTarget)) {
+          panel.classList.remove('is-dragover');
+        }
+      });
+
+      panel.addEventListener('drop', (e) => {
+        panel.classList.remove('is-dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          const hasImg = Array.from(e.dataTransfer.files).some((f) => /^image\//i.test(f.type));
+          if (hasImg) {
+            e.preventDefault();
+            handleIncomingFiles(e.dataTransfer.files);
+          }
+        }
+      });
+
       panel.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('[data-remove-img]');
+        if (removeBtn) {
+          const id = removeBtn.getAttribute('data-remove-img');
+          uiState.pendingImages = uiState.pendingImages.filter((im) => im.id !== id);
+          renderPendingAttachments();
+          return;
+        }
+
+        const zoomImg = e.target.closest('[data-zoom-src]');
+        if (zoomImg && lightbox && lightboxImg) {
+          const src = zoomImg.getAttribute('data-zoom-src');
+          if (src) {
+            lightboxImg.src = src;
+            lightbox.hidden = false;
+          }
+          return;
+        }
+
         const chip = e.target.closest('[data-ai-prompt]');
         if (chip) {
           sendMessage(chip.getAttribute('data-ai-prompt'));
@@ -980,6 +1303,13 @@
       });
     }
 
+    if (lightbox) {
+      lightbox.addEventListener('click', () => {
+        lightbox.hidden = true;
+        if (lightboxImg) lightboxImg.removeAttribute('src');
+      });
+    }
+
     window.addEventListener('hashchange', () => {
       uiState.lastContextSig = '';
       setTimeout(refreshContextUi, 80);
@@ -996,8 +1326,15 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && uiState.isOpen) {
-        togglePanel(false);
+      if (e.key === 'Escape') {
+        if (lightbox && !lightbox.hidden) {
+          lightbox.hidden = true;
+          if (lightboxImg) lightboxImg.removeAttribute('src');
+          return;
+        }
+        if (uiState.isOpen) {
+          togglePanel(false);
+        }
       }
     });
   }
