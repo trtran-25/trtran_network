@@ -2751,6 +2751,14 @@ body.in-course-player .menu-toggle {
   background: var(--accent-hover);
 }
 
+.ai-send-btn.is-stop {
+  background: var(--danger);
+}
+
+.ai-send-btn.is-stop:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
 .ai-send-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;

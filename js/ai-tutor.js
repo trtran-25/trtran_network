@@ -12,12 +12,20 @@
   const API_ENDPOINT = '/api/chat';
   const STORAGE_KEY_HISTORY = 'neteng_ai_history_v1';
 
+  const SEND_ICON_SVG =
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
+  const STOP_ICON_SVG =
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
+
   const uiState = {
     isOpen: false,
     isLoading: false,
     lastModel: 'gemini-4-hydrogen',
     history: [], // [{ role: 'user'|'model', text: string, model?: string }]
     domReady: false,
+    abortController: null,
+    requestId: 0,
+    lastContextSig: '',
   };
 
   function getApp() {
@@ -65,7 +73,7 @@
   }
 
   function getVisibleViewSnapshot(maxLen) {
-    const root = document.getElementById('view-container');
+    const root = document.getElementById('app-main');
     if (!root) return '';
     const text = (root.innerText || root.textContent || '')
       .replace(/\s+\n/g, '\n')
@@ -123,146 +131,170 @@
    * user progress, checked lab steps, user notes, and live tool inputs/terminal output.
    */
   function collectPageContext() {
-    const NE = window.NetEng || {};
-    const State = NE.State;
     const route = parseRoute();
-    const phases = getAllPhases();
-    const labs = getAllLabs();
-    const totalLessons = phases.reduce((acc, p) => acc + (p.lessons ? p.lessons.length : 0), 0);
-    const stats = State ? State.getStats(totalLessons, labs.length) : null;
-
-    const ctx = {
+    const fallbackCtx = {
       route: route.hash,
       page: route.page,
       param: route.param,
       badgeLabel: 'Tổng quan lộ trình',
-      progress: stats
-        ? {
-            completedLessons: stats.completedLessons + '/' + stats.totalLessons,
-            completedLabs: stats.completedLabs + '/' + stats.totalLabs,
-            ccnaCompleted: stats.ccnaDone,
-            rank: stats.rank,
-          }
-        : null,
+      progress: null,
+      visibleSnapshot: '',
     };
 
-    if (route.page === 'lesson' && route.param) {
-      let foundLesson = null;
-      let foundPhase = null;
-      for (const p of phases) {
-        const hit = (p.lessons || []).find((l) => l.id === route.param);
-        if (hit) {
-          foundLesson = hit;
-          foundPhase = p;
-          break;
-        }
-      }
-      if (foundLesson) {
-        ctx.badgeLabel = 'Bài học • ' + foundLesson.title;
-        ctx.lesson = {
-          id: foundLesson.id,
-          phase: foundPhase ? foundPhase.title : '',
-          title: foundLesson.title,
-          subtitle: foundLesson.subtitle,
-          completed: State ? State.isLessonComplete(foundLesson.id) : false,
-          objectives: foundLesson.objectives || [],
-          quickTerms: (foundLesson.quickTerms || []).slice(0, 8),
-          headings: (foundLesson.sections || []).map((s) => s.heading),
-          commonMistakes: foundLesson.commonMistakes || [],
-          takeaway: foundLesson.takeaway || '',
-          userNote: State ? State.getNote(foundLesson.id) : '',
-        };
-      }
-    } else if (route.page === 'lab' && route.param) {
-      const lab = labs.find((item) => item.id === route.param);
-      if (lab) {
-        const checked = State ? State.getLabCheckedSteps(lab.id) : [];
-        const totalSteps = (lab.steps || []).length;
-        ctx.badgeLabel = 'Lab PT • ' + lab.title + ' (' + checked.length + '/' + totalSteps + ')';
-        ctx.lab = {
-          id: lab.id,
-          title: lab.title,
-          difficulty: lab.difficulty,
-          subtitle: lab.subtitle,
-          objectives: lab.objectives || [],
-          devices: lab.devices || [],
-          ipTable: lab.ipTable || [],
-          checkedSteps: checked,
-          steps: (lab.steps || []).map((st, idx) => ({
-            stepNumber: idx + 1,
-            id: st.id,
-            title: st.title,
-            done: checked.includes(st.id),
-            commands: st.commands || [],
-          })),
-          verification: lab.verification || [],
-          troubleshooting: lab.troubleshooting || [],
-        };
-      }
-    } else if (route.page === 'ccna') {
-      const ccnaLessons = (NE.CcnaData && NE.CcnaData.lessons) || [];
-      const activeId = route.param || (ccnaLessons[0] && ccnaLessons[0].id);
-      const item = ccnaLessons.find((c) => c.id === activeId);
-      if (item) {
-        ctx.badgeLabel = 'CCNA • ' + item.dayLabel + ' - ' + item.title;
-        ctx.ccna = {
-          id: item.id,
-          dayLabel: item.dayLabel,
-          domainLabel: item.domainLabel,
-          title: item.title,
-          creator: item.creator,
-          completed: State ? State.isCcnaDone(item.id) : false,
-          summary: item.summary,
-          theoryHeadings: (item.theoryBlocks || []).map((b) => b.heading),
-          cliCommands: (item.cliCommands || []).slice(0, 10),
-          examTips: item.examTips || [],
-          exercisesCount: (item.exercises || []).length,
-        };
-      } else {
-        ctx.badgeLabel = 'Chứng chỉ CCNA 200-301';
-      }
-    } else if (route.page === 'tools') {
-      const sub = route.param || 'subnet';
-      if (sub === 'ios-cli') {
-        ctx.badgeLabel = 'Công cụ • Cisco IOS CLI Sandbox';
-        const screenEl = document.querySelector('.ios-screen');
-        const inputEl = document.getElementById('ios-cmd-input');
-        const activeTabEl = document.querySelector('.ios-dev-btn.active');
-        ctx.tool = {
-          name: 'Cisco IOS CLI Sandbox',
-          selectedDevice: activeTabEl ? activeTabEl.textContent.trim() : '',
-          pendingCommand: inputEl ? inputEl.value : '',
-          terminalOutputTail: screenEl ? screenEl.innerText.slice(-1600) : '',
-        };
-      } else if (sub === 'cheatsheet') {
-        ctx.badgeLabel = 'Công cụ • CLI Cheatsheet';
-        const searchEl = document.getElementById('cheat-search');
-        ctx.tool = {
-          name: 'Cisco IOS CLI Cheatsheet',
-          filterQuery: searchEl ? searchEl.value : '',
-        };
-      } else {
-        ctx.badgeLabel = 'Công cụ • Subnet & VLSM Trainer';
-        const ipEl = document.getElementById('sub-ip');
-        const cidrEl = document.getElementById('sub-cidr');
-        const resultEl = document.getElementById('sub-calc-result');
-        const quizEl = document.getElementById('sub-quiz-q');
-        ctx.tool = {
-          name: 'Subnet Calculator & Practice',
-          currentIp: ipEl ? ipEl.value : '',
-          currentCidr: cidrEl ? cidrEl.value : '',
-          calculatedResult: resultEl ? resultEl.innerText.slice(0, 700) : '',
-          activePracticeQuestion: quizEl ? quizEl.innerText.slice(0, 400) : '',
-        };
-      }
-    } else if (route.page === 'sources') {
-      ctx.badgeLabel = 'Thư viện giáo trình & RFC';
-    } else {
-      ctx.badgeLabel = 'Dashboard tổng quan';
-    }
+    try {
+      const NE = window.NetEng || {};
+      const State = NE.State;
+      const phases = getAllPhases();
+      const labs = getAllLabs();
+      const totalLessons = phases.reduce((acc, p) => acc + (p.lessons ? p.lessons.length : 0), 0);
+      const stats = State ? State.getStats(totalLessons, labs.length) : null;
 
-    ctx.visibleSnapshot = getVisibleViewSnapshot(1500);
-    return ctx;
+      const ctx = {
+        route: route.hash,
+        page: route.page,
+        param: route.param,
+        badgeLabel: 'Tổng quan lộ trình',
+        progress: stats
+          ? {
+              completedLessons: stats.lessonsDone + '/' + stats.totalLessons,
+              completedLabs: stats.labsDone + '/' + stats.totalLabs,
+              ccnaCompleted: stats.ccnaDone,
+              rank: stats.rankTitle,
+              xp: stats.xp,
+            }
+          : null,
+      };
+
+      if (route.page === 'lesson' && route.param) {
+        let foundLesson = null;
+        let foundPhase = null;
+        for (const p of phases) {
+          const hit = (p.lessons || []).find((l) => l.id === route.param);
+          if (hit) {
+            foundLesson = hit;
+            foundPhase = p;
+            break;
+          }
+        }
+        if (foundLesson) {
+          ctx.badgeLabel = 'Bài học • ' + foundLesson.title;
+          ctx.lesson = {
+            id: foundLesson.id,
+            phase: foundPhase ? foundPhase.title : '',
+            title: foundLesson.title,
+            subtitle: foundLesson.subtitle,
+            completed: State ? State.isLessonComplete(foundLesson.id) : false,
+            objectives: foundLesson.objectives || [],
+            quickTerms: (foundLesson.quickTerms || []).slice(0, 8),
+            headings: (foundLesson.sections || []).map((s) => s.heading),
+            commonMistakes: foundLesson.commonMistakes || [],
+            takeaway: foundLesson.takeaway || '',
+            userNote: State ? State.getNote(foundLesson.id) : '',
+          };
+        }
+      } else if (route.page === 'lab' && route.param) {
+        const lab = labs.find((item) => item.id === route.param);
+        if (lab) {
+          const rawChecked = State ? State.getLabCheckedSteps(lab.id) : {};
+          const checkedIds = Array.isArray(rawChecked)
+            ? rawChecked
+            : Object.keys(rawChecked || {}).filter((k) => Boolean(rawChecked[k]));
+          const totalSteps = (lab.steps || []).length;
+          ctx.badgeLabel = 'Lab PT • ' + lab.title + ' (' + checkedIds.length + '/' + totalSteps + ')';
+          ctx.lab = {
+            id: lab.id,
+            title: lab.title,
+            difficulty: lab.difficulty,
+            subtitle: lab.subtitle,
+            objectives: lab.objectives || [],
+            devices: lab.devices || [],
+            ipTable: lab.ipTable || [],
+            checkedSteps: checkedIds,
+            steps: (lab.steps || []).map((st, idx) => ({
+              stepNumber: idx + 1,
+              id: st.id,
+              title: st.title,
+              done: checkedIds.includes(st.id),
+              commands: st.commands || [],
+            })),
+            verification: lab.verification || [],
+            troubleshooting: lab.troubleshooting || [],
+            userNote: State ? State.getNote(lab.id) : '',
+          };
+        }
+      } else if (route.page === 'ccna') {
+        const ccnaLessons = (NE.CcnaData && NE.CcnaData.lessons) || [];
+        const activePillEl = document.querySelector('.ccna-lesson-pill.active[data-ccnaid]');
+        const activeId =
+          route.param ||
+          (activePillEl ? activePillEl.getAttribute('data-ccnaid') : '') ||
+          (ccnaLessons[0] && ccnaLessons[0].id);
+        const item = ccnaLessons.find((c) => c.id === activeId);
+        if (item) {
+          ctx.badgeLabel = 'CCNA • ' + item.dayLabel + ' - ' + item.title;
+          ctx.ccna = {
+            id: item.id,
+            dayLabel: item.dayLabel,
+            domainLabel: item.domainLabel,
+            title: item.title,
+            creator: item.creator,
+            completed: State ? State.isCcnaDone(item.id) : false,
+            summary: item.summary,
+            theoryHeadings: (item.theoryBlocks || []).map((b) => b.heading),
+            cliCommands: (item.cliCommands || []).slice(0, 10),
+            examTips: item.examTips || [],
+            exercisesCount: (item.exercises || []).length,
+          };
+        } else {
+          ctx.badgeLabel = 'Chứng chỉ CCNA 200-301';
+        }
+      } else if (route.page === 'tools') {
+        const sub = route.param || 'subnet';
+        if (sub === 'ios-cli') {
+          ctx.badgeLabel = 'Công cụ • Cisco IOS CLI Sandbox';
+          const screenEl = document.getElementById('ios-screen') || document.querySelector('.ios-screen');
+          const inputEl = document.getElementById('ios-input');
+          const promptEl = document.getElementById('ios-prompt');
+          const activeDevEl = document.querySelector('[data-dev].btn-primary');
+          ctx.tool = {
+            name: 'Cisco IOS CLI Sandbox',
+            selectedDevice: activeDevEl ? activeDevEl.textContent.trim() : '',
+            prompt: promptEl ? promptEl.textContent.trim() : '',
+            pendingCommand: inputEl ? inputEl.value : '',
+            terminalOutputTail: screenEl ? screenEl.innerText.slice(-1600) : '',
+          };
+        } else if (sub === 'cheatsheet') {
+          ctx.badgeLabel = 'Công cụ • CLI Cheatsheet';
+          const searchEl = document.getElementById('cheat-search-input');
+          ctx.tool = {
+            name: 'Cisco IOS CLI Cheatsheet',
+            filterQuery: searchEl ? searchEl.value : '',
+          };
+        } else {
+          ctx.badgeLabel = 'Công cụ • Subnet & VLSM Trainer';
+          const ipEl = document.getElementById('subnet-ip-input');
+          const prefixEl = document.getElementById('subnet-prefix-select');
+          const mountEl = document.getElementById('tool-mount');
+          ctx.tool = {
+            name: 'Subnet Calculator & Practice',
+            currentIp: ipEl ? ipEl.value : '',
+            currentPrefix: prefixEl ? prefixEl.value : '',
+            toolSnapshot: mountEl ? mountEl.innerText.slice(0, 900) : '',
+          };
+        }
+      } else if (route.page === 'sources') {
+        ctx.badgeLabel = 'Thư viện giáo trình & RFC';
+      } else {
+        ctx.badgeLabel = 'Dashboard tổng quan';
+      }
+
+      ctx.visibleSnapshot = getVisibleViewSnapshot(1500);
+      return ctx;
+    } catch (err) {
+      fallbackCtx.visibleSnapshot = getVisibleViewSnapshot(800);
+      fallbackCtx.contextError = err && err.message ? err.message : 'context_error';
+      return fallbackCtx;
+    }
   }
 
   function getQuickPrompts(ctx) {
@@ -607,12 +639,53 @@
     renderMessages();
   }
 
+  function syncSendButtonState() {
+    const sendBtn = document.getElementById('ai-send-btn');
+    if (!sendBtn) return;
+    sendBtn.disabled = false;
+    if (uiState.isLoading) {
+      sendBtn.classList.add('is-stop');
+      sendBtn.setAttribute('aria-label', 'Dừng phản hồi');
+      sendBtn.title = 'Dừng phản hồi';
+      sendBtn.innerHTML = STOP_ICON_SVG;
+    } else {
+      sendBtn.classList.remove('is-stop');
+      sendBtn.setAttribute('aria-label', 'Gửi câu hỏi');
+      sendBtn.title = 'Gửi câu hỏi';
+      sendBtn.innerHTML = SEND_ICON_SVG;
+    }
+  }
+
+  function abortActiveRequest() {
+    uiState.requestId += 1;
+    if (uiState.abortController) {
+      try {
+        uiState.abortController.abort();
+      } catch {
+        // ignore abort error
+      }
+      uiState.abortController = null;
+    }
+    uiState.isLoading = false;
+    syncSendButtonState();
+  }
+
   function refreshContextUi() {
     if (!uiState.domReady) return;
     const ctx = collectPageContext();
     const ctxBar = document.getElementById('ai-context-bar');
     const chipsBox = document.getElementById('ai-quick-chips');
     const modelBadge = document.getElementById('ai-model-badge');
+
+    const modelLabel =
+      window.location.protocol === 'file:'
+        ? 'Offline Mode (mở bản web để dùng Gemini 4)'
+        : 'Model: ' + uiState.lastModel;
+
+    const prompts = getQuickPrompts(ctx);
+    const sig = ctx.badgeLabel + '|' + modelLabel + '|' + prompts.map((p) => p.label).join(',');
+    if (sig === uiState.lastContextSig) return;
+    uiState.lastContextSig = sig;
 
     if (ctxBar) {
       ctxBar.innerHTML =
@@ -623,15 +696,10 @@
     }
 
     if (modelBadge) {
-      const label =
-        window.location.protocol === 'file:'
-          ? 'Offline Mode (mở bản web để dùng Gemini 4)'
-          : 'Model: ' + uiState.lastModel;
-      modelBadge.textContent = label;
+      modelBadge.textContent = modelLabel;
     }
 
     if (chipsBox) {
-      const prompts = getQuickPrompts(ctx);
       chipsBox.innerHTML = prompts
         .map(
           (p) =>
@@ -712,7 +780,11 @@
 
   async function sendMessage(rawText) {
     const text = String(rawText || '').trim();
-    if (!text || uiState.isLoading) return;
+    if (!text) return;
+
+    if (uiState.isLoading) {
+      abortActiveRequest();
+    }
 
     const input = document.getElementById('ai-input');
     if (input) {
@@ -720,16 +792,35 @@
       input.style.height = 'auto';
     }
 
-    const ctx = collectPageContext();
+    let ctx;
+    let siteMap;
+    try {
+      ctx = collectPageContext();
+      siteMap = buildSiteMap();
+    } catch {
+      ctx = {
+        route: window.location.hash || '#/dashboard',
+        badgeLabel: 'Tổng quan lộ trình',
+      };
+      siteMap = {};
+    }
+
     const historyToSend = uiState.history.slice(-10).map((t) => ({ role: t.role, text: t.text }));
 
     uiState.history.push({ role: 'user', text });
     uiState.isLoading = true;
+    syncSendButtonState();
     saveHistory();
     renderMessages();
 
-    const sendBtn = document.getElementById('ai-send-btn');
-    if (sendBtn) sendBtn.disabled = true;
+    const controller = new AbortController();
+    uiState.abortController = controller;
+    const myReqId = ++uiState.requestId;
+    let timedOut = false;
+    const clientTimer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 22000);
 
     try {
       if (window.location.protocol === 'file:') {
@@ -743,11 +834,14 @@
           message: text,
           history: historyToSend,
           pageContext: ctx,
-          siteMap: buildSiteMap(),
+          siteMap,
         }),
+        signal: controller.signal,
       });
 
       const data = await res.json().catch(() => ({}));
+      if (myReqId !== uiState.requestId) return;
+
       if (!res.ok || !data.reply) {
         throw new Error(data.error || 'HTTP ' + res.status);
       }
@@ -759,12 +853,22 @@
         model: uiState.lastModel,
       });
     } catch (err) {
+      if (myReqId !== uiState.requestId && !timedOut) {
+        return;
+      }
       const fallback = offlineFallback(text, ctx);
       const isExpectedOffline =
         err.message === 'local_file_mode' || err.name === 'TypeError' || /Failed to fetch/i.test(err.message);
-      const replyText = isExpectedOffline
-        ? fallback
-        : '⚠️ **Không gọi được Gemini lúc này:** ' + err.message + '\n\n' + fallback;
+      let replyText;
+      if (timedOut) {
+        replyText =
+          '⚠️ **Kết nối Gemini phản hồi quá 22 giây (đã tự ngắt để tránh treo).** Bạn có thể gửi lại câu hỏi sau vài giây.\n\n' +
+          fallback;
+      } else if (isExpectedOffline) {
+        replyText = fallback;
+      } else {
+        replyText = '⚠️ **Không gọi được Gemini lúc này:** ' + err.message + '\n\n' + fallback;
+      }
 
       uiState.history.push({
         role: 'model',
@@ -772,11 +876,17 @@
         model: 'Offline Fallback',
       });
     } finally {
-      uiState.isLoading = false;
-      if (sendBtn) sendBtn.disabled = false;
-      saveHistory();
-      refreshContextUi();
-      renderMessages();
+      clearTimeout(clientTimer);
+      if (uiState.abortController === controller) {
+        uiState.abortController = null;
+      }
+      if (myReqId === uiState.requestId) {
+        uiState.isLoading = false;
+        syncSendButtonState();
+        saveHistory();
+        refreshContextUi();
+        renderMessages();
+      }
     }
   }
 
@@ -786,6 +896,7 @@
     const resetBtn = document.getElementById('ai-reset-btn');
     const form = document.getElementById('ai-chat-form');
     const input = document.getElementById('ai-input');
+    const sendBtn = document.getElementById('ai-send-btn');
     const panel = document.getElementById('ai-tutor-panel');
 
     if (fab) {
@@ -796,16 +907,36 @@
     }
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
+        abortActiveRequest();
         uiState.history = [];
+        uiState.lastContextSig = '';
         saveHistory();
+        refreshContextUi();
         renderMessages();
         notify('Đã làm mới hội thoại AI Tutor.', 'success');
+      });
+    }
+
+    if (sendBtn) {
+      sendBtn.addEventListener('click', (e) => {
+        if (uiState.isLoading) {
+          e.preventDefault();
+          abortActiveRequest();
+          renderMessages();
+          notify('Đã dừng yêu cầu AI.', 'info');
+        }
       });
     }
 
     if (form && input) {
       form.addEventListener('submit', (e) => {
         e.preventDefault();
+        if (uiState.isLoading && !input.value.trim()) {
+          abortActiveRequest();
+          renderMessages();
+          notify('Đã dừng yêu cầu AI.', 'info');
+          return;
+        }
         sendMessage(input.value);
       });
 
@@ -850,8 +981,19 @@
     }
 
     window.addEventListener('hashchange', () => {
+      uiState.lastContextSig = '';
       setTimeout(refreshContextUi, 80);
     });
+
+    const appMain = document.getElementById('app-main');
+    if (appMain && typeof MutationObserver === 'function') {
+      let ctxSyncTimer = null;
+      const observer = new MutationObserver(() => {
+        clearTimeout(ctxSyncTimer);
+        ctxSyncTimer = setTimeout(refreshContextUi, 120);
+      });
+      observer.observe(appMain, { childList: true, subtree: true });
+    }
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && uiState.isOpen) {

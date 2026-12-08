@@ -4,6 +4,13 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-09
+
+### Fixed
+- **Khắc phục lỗi đứng AI Tutor khi chuyển khỏi Dashboard (`js/ai-tutor.js`):** Sửa lỗi `TypeError: checked.includes is not a function` trên toàn bộ trang Lab (`#/lab/*`), đồng bộ đúng các selector DOM của khóa học/công cụ (`#app-main`, `#subnet-ip-input`, `#ios-screen`, `#ios-input`, `#cheat-search-input`) và bọc `try/catch` an toàn cho `collectPageContext()`.
+- **Hủy request & chống treo chéo trang:** Thêm nút Dừng (Stop), `AbortController` timeout 22 giây ở frontend, hủy request cũ ngay khi bấm nút Làm mới (`#ai-reset-btn`) hoặc gửi câu hỏi mới, và bổ sung `MutationObserver` tự cập nhật thanh Context khi đổi tab hoặc chọn bài CCNA.
+- **Tối ưu tốc độ fallback trên Cloudflare (`functions/api/chat.js` & `trtran-gemini-us`):** Thêm `AbortController` timeout phía proxy Worker và tinh gọn cascade `gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-2.5-flash` để tránh kẹt tới 77 giây khi model preview quá tải.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

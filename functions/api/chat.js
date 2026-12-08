@@ -1,12 +1,11 @@
 /**
  * Cloudflare Pages Function: /api/chat
  * Context-aware AI Network Tutor backed by Google Gemini API
- * Cascade: gemini-4-hydrogen -> gemini-3.8-flash -> gemini-3.5-flash-lite -> gemini-2.5-flash
+ * Cascade: gemini-4-hydrogen -> gemini-3.5-flash-lite -> gemini-2.5-flash
  */
 
 const DEFAULT_MODEL_CASCADE = [
   'gemini-4-hydrogen',
-  'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
   'gemini-2.5-flash',
 ];
@@ -145,8 +144,9 @@ export async function onRequestPost(context) {
   let lastError = '';
 
   for (const model of cascade) {
+    const modelTimeoutMs = model === 'gemini-4-hydrogen' ? 6500 : 9500;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort('timeout'), 15000);
+    const timer = setTimeout(() => controller.abort('timeout'), modelTimeoutMs + 1000);
 
     try {
       let res;
@@ -154,7 +154,7 @@ export async function onRequestPost(context) {
         res = await context.env.GEMINI_PROXY.fetch('https://gemini-proxy.internal/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, payload }),
+          body: JSON.stringify({ model, payload, timeoutMs: modelTimeoutMs }),
           signal: controller.signal,
         });
       } else if (context.env?.GEMINI_PROXY_URL) {
@@ -165,7 +165,7 @@ export async function onRequestPost(context) {
         res = await fetch(context.env.GEMINI_PROXY_URL, {
           method: 'POST',
           headers,
-          body: JSON.stringify({ model, payload }),
+          body: JSON.stringify({ model, payload, timeoutMs: modelTimeoutMs }),
           signal: controller.signal,
         });
       } else {
