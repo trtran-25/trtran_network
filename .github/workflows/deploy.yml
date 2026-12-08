@@ -1,4 +1,4 @@
-name: Deploy UET NetEng Academy to GitHub Pages
+name: Deploy trtran NetEngineer to GitHub Pages
 
 on:
   push:

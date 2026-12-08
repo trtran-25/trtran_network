@@ -1,27 +1,94 @@
-# UET NetEng Academy v2 — Học Network Engineer Chuẩn Đại Học Mở & Thực Chiến Cisco
+# trtran NetEngineer
 
-Ứng dụng web học **Network Engineer từ con số 0 đến thực chiến**, xây dựng trực tiếp từ các giáo trình đại học mở & đặc tả chuẩn quốc tế IETF RFC / IEEE 802, kết hợp **13 bài Lab hướng dẫn từng bước trên Cisco Packet Tracer**, công cụ **Subnetting / IOS CLI Simulator** ngay trên trình duyệt, hệ thống **Nhận diện User & Đồng bộ tiến trình lên Cloud (Supabase)** và lộ trình 135 tín chỉ khóa **QH-2025 ngành Khoa học máy tính (`CN8`, `7480101`)** của **UET-VNU**.
+<p align="left">
+  <a href="https://trtran.pages.dev"><img src="https://img.shields.io/badge/Live%20Web-trtran.pages.dev-0056D2?style=for-the-badge&logo=cloudflarepages&logoColor=white" alt="Live Demo"></a>
+  <img src="https://img.shields.io/badge/Cloudflare%20Pages-Auto%20Deploy-F38020?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare Pages">
+  <img src="https://img.shields.io/badge/Supabase-Auth%20%26%20Sync-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase">
+  <img src="https://img.shields.io/badge/Zero--Build-HTML%20%E2%80%A2%20CSS%20%E2%80%A2%20JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="Vanilla JS">
+</p>
 
----
+> **Trải nghiệm trực tiếp ngay tại:** **[https://trtran.pages.dev](https://trtran.pages.dev)**
+> Repository chính thức: [https://github.com/trtran-25/trtran_network](https://github.com/trtran-25/trtran_network)
 
-## ✨ Điểm mới ở Phiên bản v2
-
-1. **Giao diện EdTech tinh tế & dễ đọc (Light / Dark Mode):**
-   - Thiết kế lại toàn bộ bảng màu dịu mắt (`Be Vietnam Pro` + `JetBrains Mono`), thanh điều hướng sáng nhẹ, cột đọc bài chuẩn rộng ~790px đi kèm **Thanh Mục lục & Nguồn gốc dính bên phải (Sticky TOC Rail)** và sơ đồ vector chuẩn thiết bị mạng.
-2. **16 Bài Lý thuyết Dựa trên Nguồn Học liệu Mở Đại học & RFC Gốc:**
-   - **UMass Amherst (GS. Kurose & Ross):** `gaia.cs.umass.edu/kurose_ross` (tài liệu tham chiếu gốc của môn `UET.CN2042`).
-   - **Computer Networks: A Systems Approach** (`book.systemsapproach.org`, CC BY 4.0).
-   - **An Introduction to Computer Networks** — ĐH Loyola Chicago (`intronetworks.cs.luc.edu`).
-   - **UCLouvain CNP3** (`computer-networking.info`, CC BY-SA).
-   - **Beej's Guide to Network Programming** (`beej.us/guide/bgnet/`, CC0) + **IETF RFC 791 / 826 / 1918 / 2131 / 2328 / 3022 / 4271 / 4301 / 8200 / 9293** & **IEEE 802.1Q / 802.1w / 802.1AX**.
-   - Mỗi bài học đều trích dẫn nguyên văn + dịch chuẩn xác từ nguồn học thuật, minh họa **Cấu trúc Header gói tin từng Byte/Bit** và phần giải nghĩa thân thiện cho người mới bắt đầu.
-3. **Nhận diện User & Lưu/Đồng bộ Tiến trình Đa thiết bị (Web-Ready Auth):**
-   - **Chạy ngay không cần server:** Đăng ký / Đăng nhập tách biệt dữ liệu theo từng user trên trình duyệt (mã hóa SHA-256 + Salt chạy cả qua `file://`), tự động gộp tiến trình từ chế độ Khách, và tạo **Mã đồng bộ nhanh (`UETNE2:...`)** để chuyển giữa các máy.
-   - **Sẵn sàng Cloud khi Deploy Web:** Tích hợp sẵn adapter **Supabase Auth + PostgreSQL Row-Level Security (RLS)** trong `js/cloud-config.js` & `js/auth.js`. Chỉ cần dán `SUPABASE_URL` + `SUPABASE_ANON_KEY` và chạy đoạn SQL trong mục **Deploy GitHub & Cloud** để mọi user đăng nhập và đồng bộ tiến trình tự động qua Internet.
+**trtran NetEngineer** là nền tảng học **Network Engineer từ con số 0 đến thực chiến**, tổng hợp và Việt hóa trực tiếp từ giáo trình đại học mở (UC Berkeley CS168, Stanford CS144, MIT 6.033, UMass Kurose-Ross) & đặc tả chuẩn IETF RFC / IEEE 802, kết hợp **16 bài học tương tác**, **13 bài Lab Cisco Packet Tracer**, **công cụ tính Subnet / mô phỏng Cisco IOS CLI** ngay trên trình duyệt và **lộ trình 135 tín chỉ ngành Khoa học máy tính (`CN8`, `QH-2025`) UET-VNU**.
 
 ---
 
-## 💻 Chạy ngay trên máy hoặc Deploy miễn phí
+## Điểm nổi bật
 
-- **Chạy offline trên Windows:** Bấm đúp [start-app.bat](./start-app.bat) hoặc [index.html](./index.html).
-- **Deploy GitHub Pages / Vercel / Netlify:** Push repo lên GitHub (`git push -u origin main`) và bật **Settings → Pages → Source: GitHub Actions** (đã có sẵn `.nojekyll`, `.github/workflows/deploy.yml`, `vercel.json`, `netlify.toml`).
+- **Học lý thuyết kết hợp mô phỏng trực quan:** 16 bài giảng chuyên sâu có thuật ngữ bấm-để-xem, sơ đồ Walkthrough 4 bước, minh họa cấu trúc gói tin từng Byte/Bit, câu hỏi trắc nghiệm kiểm tra kiến thức và ghi chú cá nhân cho từng bài.
+- **13 bài Lab Cisco Packet Tracer từng bước:** Hướng dẫn từ cài đặt môi trường (`Lab 00`), bấm cáp, cấu hình Switch/VLAN/Trunk/STP đến OSPF, NAT, ACL và xử lý sự cố mạng thực tế.
+- **Công cụ thực hành tích hợp sẵn:**
+  - **Subnetting & VLSM Trainer:** Tính bước nhảy IPv4, phân tích bit Net/Host 32-bit trực quan và chia mạng con VLSM theo phòng ban.
+  - **Cisco IOS CLI Simulator:** Luyện gõ lệnh chuyển mode (`>`, `#`, `(config)#`), cấu hình interface, VLAN, routing ngay trên trình duyệt.
+  - **Bảng tra cứu lệnh & Từ điển A–Z:** Lọc nhanh câu lệnh Cisco IOS / Linux và thuật ngữ mạng cốt lõi.
+- **Tối ưu đa thiết bị & Font SF Pro:** Hỗ trợ Light / Dark mode, sử dụng hệ font **SF Pro Display / SF Pro Text** (fallback **Inter** & **JetBrains Mono**), thanh điều hướng đáy kiểu iOS (`mobile-bottom-nav`), bảng trượt ngang và form chống tự zoom trên iPhone Safari.
+- **Lưu tiến trình theo tài khoản:** Hỗ trợ chế độ Khách trên máy hoặc đăng ký / đăng nhập tài khoản qua **Supabase Auth** kèm đồng bộ tiến độ (`public.user_progress` với Row-Level Security).
+
+---
+
+## Nội dung 4 Module đào tạo
+
+| Module | Chủ đề chính | Thời lượng |
+| :--- | :--- | :--- |
+| **Module 1** | **Mạng Internet hoạt động thế nào?** — Đường đi gói tin, mô hình TCP/IP, địa chỉ IP nhị phân & chia mạng con CIDR/VLSM | 4 bài đọc + 2 Lab (`Lab 00 – Lab 01`) |
+| **Module 2** | **Mạng nội bộ LAN chuyên nghiệp** — Hoạt động Switch, ARP tìm MAC, VLAN, Trunking 802.1Q, Router-on-a-Stick & chống lặp STP | 4 bài đọc + 5 Lab (`Lab 02 – Lab 06`) |
+| **Module 3** | **Kết nối nhiều mạng với Router** — Định tuyến tĩnh, OSPF, TCP/UDP, DHCP, DNS & NAT/PAT | 4 bài đọc + 3 Lab (`Lab 07 – Lab 09`) |
+| **Module 4** | **Bảo mật mạng, Wi-Fi / Cloud / NetDevOps & Xử lý sự cố** — ACL, Port Security, Firewall/VPN, BGP, Socket/VPC & quy trình debug 60 giây | 4 bài đọc + 3 Lab (`Lab 10 – Lab 12`) |
+
+---
+
+## Cấu trúc mã nguồn
+
+```text
+.
+├── index.html                        # Entry point, SEO/OpenGraph & giao diện App Shell + Mobile Bottom Nav
+├── css/
+│   └── styles.css                    # Design system (Light/Dark, SF Pro Display/Text, responsive mobile)
+├── js/
+│   ├── app.js                        # Router hash (#/...), Lesson/Lab player, Quiz, Search & Auth modal
+│   ├── auth.js                       # Quản lý phiên đăng nhập, Supabase Auth & đồng bộ tiến trình
+│   ├── cloud-config.js               # Cấu hình kết nối Supabase (URL, Publishable Key, schema RLS)
+│   ├── state.js                      # Quản lý trạng thái tiến độ học, XP, rank & xuất/nhập JSON
+│   ├── data/
+│   │   ├── phase1-foundations.js     # Nội dung Module 1
+│   │   ├── phase2-switching.js       # Nội dung Module 2
+│   │   ├── phase3-routing.js         # Nội dung Module 3
+│   │   ├── phase4-security-modern.js # Nội dung Module 4
+│   │   ├── packet-tracer-labs-1.js   # Lab 00 – Lab 06 (Cisco Packet Tracer)
+│   │   ├── packet-tracer-labs-2.js   # Lab 07 – Lab 12 (Cisco Packet Tracer)
+│   │   ├── uet-cn8-qh2025.js         # Dữ liệu lộ trình 135 TC ngành CN8 QH-2025 (UET-VNU)
+│   │   ├── academic-sources.js       # Thư viện tài liệu Đại học & IETF RFC gốc
+│   │   └── cli-cheatsheet.js         # Bảng tra cứu lệnh & từ điển thuật ngữ
+│   └── tools/
+│       ├── subnet-trainer.js         # Công cụ tính IPv4 Subnetting & VLSM
+│       └── ios-sandbox.js            # Trình giả lập Cisco IOS CLI
+└── start-app.bat                     # Mở nhanh ứng dụng offline trên Windows
+```
+
+---
+
+## Chạy cục bộ & Triển khai
+
+Ứng dụng được xây dựng theo kiến trúc **Zero-Build** (thuần HTML/CSS/JS, không cần Node.js hay bundler):
+
+- **Xem bản trực tuyến:** Mở **[https://trtran.pages.dev](https://trtran.pages.dev)** (tự động build & cập nhật qua **Cloudflare Pages** mỗi khi push code lên nhánh `main`).
+- **Chạy offline trên máy:**
+  ```bash
+  git clone https://github.com/trtran-25/trtran_network.git
+  cd trtran_network
+  ```
+  Sau đó mở trực tiếp `index.html` trên trình duyệt (hoặc chạy `start-app.bat` trên Windows).
+
+---
+
+## Nguồn học liệu tham chiếu
+
+- **UC Berkeley CS168** — *Introduction to the Internet*
+- **Stanford CS144** — *Introduction to Computer Networking*
+- **MIT 6.033** — *Computer System Engineering*
+- **UMass Amherst (Kurose & Ross)** — *Computer Networking: A Top-Down Approach*
+- **Computer Networks: A Systems Approach** (`book.systemsapproach.org`)
+- **An Introduction to Computer Networks** — Loyola University Chicago (`intronetworks.cs.luc.edu`)
+- **UCLouvain CNP3** (`computer-networking.info`) & **Beej's Guide to Network Programming**
+- **Chuẩn IETF RFC & IEEE 802:** RFC 791, RFC 826, RFC 1918, RFC 2131, RFC 2328, RFC 3022, RFC 4271, RFC 4301, RFC 8200, RFC 9293, IEEE 802.1Q / 802.1w / 802.1AX
