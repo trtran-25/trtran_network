@@ -2,11 +2,12 @@
   'use strict';
   window.NetEng = window.NetEng || {};
 
-  var STORAGE_KEY = 'uet_neteng_academy_v1';
+  var PROGRESS_PREFIX = 'uet_neteng_progress_v2_';
 
   function cloneDefault() {
     return {
       theme: 'light',
+      updatedAt: new Date().toISOString(),
       lastVisitedHash: '#/dashboard',
       lastActiveItem: null,
       completedLessons: {},
@@ -31,7 +32,12 @@
   }
 
   var state = cloneDefault();
+  var activeUserId = 'guest';
   var listeners = [];
+
+  function getStorageKey(uid) {
+    return PROGRESS_PREFIX + (uid || activeUserId || 'guest');
+  }
 
   function todayStr() {
     var d = new Date();
@@ -66,16 +72,68 @@
 
   var State = {
     init: function () {
+      var uid = 'guest';
+      if (window.NetEng.Auth && window.NetEng.Auth.getCurrentUser) {
+        uid = window.NetEng.Auth.getCurrentUser().userId || 'guest';
+      }
+      return this.loadForUser(uid);
+    },
+
+    loadForUser: function (uid) {
+      activeUserId = uid || 'guest';
       try {
-        var raw = localStorage.getItem(STORAGE_KEY);
+        var raw = localStorage.getItem(getStorageKey(activeUserId));
         if (raw) {
-          var parsed = JSON.parse(raw);
-          state = mergeDeep(cloneDefault(), parsed);
+          state = mergeDeep(cloneDefault(), JSON.parse(raw));
+        } else {
+          state = cloneDefault();
         }
       } catch (e) {
         state = cloneDefault();
       }
       document.documentElement.setAttribute('data-theme', state.theme || 'light');
+      notify();
+      return state;
+    },
+
+    mergeProgressFrom: function (other) {
+      if (!other || typeof other !== 'object') return state;
+      Object.assign(state.completedLessons, other.completedLessons || {});
+      Object.assign(state.completedLabs, other.completedLabs || {});
+      Object.assign(state.iosChallenges, other.iosChallenges || {});
+      Object.assign(state.uetCompletedCourses, other.uetCompletedCourses || {});
+
+      if (other.labSteps) {
+        Object.keys(other.labSteps).forEach(function (labId) {
+          state.labSteps[labId] = Object.assign({}, state.labSteps[labId] || {}, other.labSteps[labId]);
+        });
+      }
+      if (other.quizScores) {
+        Object.keys(other.quizScores).forEach(function (lid) {
+          var cur = state.quizScores[lid];
+          var inc = other.quizScores[lid];
+          if (!cur || (inc && (inc.bestScore || 0) > (cur.bestScore || 0))) {
+            state.quizScores[lid] = inc;
+          }
+        });
+      }
+      state.subnetSolvedCount = Math.max(state.subnetSolvedCount || 0, other.subnetSolvedCount || 0);
+      if (other.notes) {
+        Object.keys(other.notes).forEach(function (nid) {
+          if (other.notes[nid] && !state.notes[nid]) {
+            state.notes[nid] = other.notes[nid];
+          }
+        });
+      }
+      if (Array.isArray(other.studyDays)) {
+        var daySet = {};
+        (state.studyDays || []).concat(other.studyDays).forEach(function (d) { daySet[d] = true; });
+        state.studyDays = Object.keys(daySet).sort().slice(-365);
+      }
+      if (other.uetElectivePlan && (!state.uetElectivePlan || state.uetElectivePlan.trackPreset === 'core-infra')) {
+        state.uetElectivePlan = Object.assign({}, state.uetElectivePlan, other.uetElectivePlan);
+      }
+      this.save(true);
       return state;
     },
 
@@ -87,10 +145,14 @@
       if (typeof fn === 'function') listeners.push(fn);
     },
 
-    save: function () {
+    save: function (skipCloudSchedule) {
+      state.updatedAt = new Date().toISOString();
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(getStorageKey(activeUserId), JSON.stringify(state));
       } catch (e) {}
+      if (!skipCloudSchedule && window.NetEng.Auth && window.NetEng.Auth.scheduleCloudPush) {
+        window.NetEng.Auth.scheduleCloudPush(state);
+      }
       notify();
     },
 
@@ -141,7 +203,7 @@
     setLastActive: function (type, id, title) {
       state.lastActiveItem = { type: type, id: id, title: title };
       state.lastVisitedHash = type === 'lab' ? '#/lab/' + id : '#/lesson/' + id;
-      this.save();
+      this.save(true);
     },
 
     isLessonComplete: function (lessonId) {
@@ -237,7 +299,6 @@
       var list = state.uetElectivePlan[bucket];
       var idx = list.indexOf(code);
       if (bucket === 'foundation' || bucket === 'supplementary') {
-        // Single 3-credit pick slot for quick intuitive swap
         if (idx !== -1) {
           list.splice(idx, 1);
         } else {
@@ -333,7 +394,7 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'uet-neteng-progress-' + todayStr() + '.json';
+      a.download = 'uet-neteng-progress-' + activeUserId + '-' + todayStr() + '.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
