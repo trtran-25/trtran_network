@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UET NetEng Academy — Học Network Engineer Từ Con Số 0 (CN8 QH-2025)</title>
+  <meta name="description" content="Ứng dụng học Network Engineer từ con số 0 đến thực chiến Cisco Packet Tracer, bám sát chương trình UET-VNU CN8 (QH-2025) kèm công cụ Subnetting, Cisco IOS CLI Sandbox và tư vấn môn tự chọn.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230284c7'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='3.5'/%3E%3Cpath d='M16 32h32M32 15v34M21 21l22 22M43 21L21 43' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Menu điều hướng chính">
+      <div class="sidebar-brand">
+        <div class="brand-logo">NE</div>
+        <div>
+          <div class="brand-title">UET NetEng Academy</div>
+          <div class="brand-sub">CN8 (QH-2025) • Zero to Hero</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Tổng quan</div>
+        <a href="#/dashboard" class="nav-item" data-route="dashboard">
+          <span class="nav-icon">🏠</span>
+          <span>Bảng điều khiển</span>
+        </a>
+        <a href="#/uet-cn8" class="nav-item" data-route="uet-cn8">
+          <span class="nav-icon">🎓</span>
+          <span>Lộ trình UET CN8 &amp; Tự chọn</span>
+        </a>
+
+        <div class="nav-section-label">Học &amp; Thực hành</div>
+        <a href="#/lessons" class="nav-item" data-route="lessons">
+          <span class="nav-icon">📘</span>
+          <span>16 Bài Lý thuyết</span>
+          <span id="nav-lessons-badge" class="nav-badge">0/16</span>
+        </a>
+        <a href="#/labs" class="nav-item" data-route="labs">
+          <span class="nav-icon">🖧</span>
+          <span>13 Lab Packet Tracer</span>
+          <span id="nav-labs-badge" class="nav-badge">0/13</span>
+        </a>
+
+        <div class="nav-section-label">Công cụ tương tác</div>
+        <a href="#/tools/subnet" class="nav-item" data-route="tools-subnet">
+          <span class="nav-icon">🧮</span>
+          <span>Subnetting &amp; VLSM</span>
+        </a>
+        <a href="#/tools/ios-cli" class="nav-item" data-route="tools-ios">
+          <span class="nav-icon">💻</span>
+          <span>Cisco IOS Simulator</span>
+        </a>
+        <a href="#/tools/cheatsheet" class="nav-item" data-route="tools-cheatsheet">
+          <span class="nav-icon">📖</span>
+          <span>Từ điển &amp; Lệnh IOS</span>
+        </a>
+
+        <div class="nav-section-label">Xuất bản</div>
+        <a href="#/deploy" class="nav-item" data-route="deploy">
+          <span class="nav-icon">🚀</span>
+          <span>Deploy GitHub &amp; Web</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-rank-label">Cấp bậc hiện tại</div>
+        <div id="sidebar-rank-title" class="sidebar-rank-title">Tân binh Cắm Cáp (QH-2025)</div>
+        <div class="sidebar-progress-track">
+          <div id="sidebar-progress-fill" class="sidebar-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="sidebar-progress-text" style="font-size:11.5px;color:#94a3b8;margin-top:6px;">0% hoàn thành • 0 XP</div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <button id="menu-toggle" class="menu-toggle" aria-label="Mở menu">☰</button>
+
+        <div class="search-box-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="global-search" class="search-input" type="search" placeholder="Tìm nhanh bài học, Lab Packet Tracer, lệnh Cisco, môn UET...">
+          <div id="search-results" class="search-results-dropdown"></div>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="topbar-xp" class="pill-stat hide-sm">⚡ 0 XP</span>
+          <span id="topbar-streak" class="pill-stat hide-sm">🔥 0 ngày</span>
+          <button id="theme-toggle" class="btn-icon" title="Đổi giao diện Sáng / Tối">🌙 Tối</button>
+          <button id="backup-open-btn" class="btn-icon" title="Sao lưu hoặc Khôi phục tiến độ học">💾 Tiến độ</button>
+        </div>
+      </header>
+
+      <main id="app-main" class="main-content">
+        <div class="card">Đang tải dữ liệu học tập...</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Sao lưu / Khôi phục Tiến độ -->
+  <div id="backup-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">Quản lý &amp; Sao lưu Tiến độ Học tập</h3>
+        <button id="backup-close-btn" class="btn btn-secondary btn-sm">Đóng</button>
+      </div>
+      <p style="font-size:14px;color:var(--text-secondary);">
+        Tiến độ học (bài đã học, checklist từng bước Packet Tracer, điểm Quiz, ghi chú cá nhân và kế hoạch chọn môn UET CN8) được tự động lưu trên trình duyệt này. Bạn nên xuất file JSON để sao lưu hoặc chuyển sang máy tính khác / bản web deploy trên GitHub Pages.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;">
+        <button id="export-json-btn" class="btn btn-primary">⬇ Xuất file tiến độ (.json)</button>
+        <label class="btn btn-secondary" style="cursor:pointer;">
+          ⬆ Nhập file .json
+          <input id="import-json-file" type="file" accept=".json,application/json" style="display:none;">
+        </label>
+      </div>
+      <div style="margin-top:14px;">
+        <label style="font-size:13px;font-weight:600;">Hoặc dán nội dung JSON vào đây để khôi phục:</label>
+        <textarea id="import-json-text" class="notes-textarea" placeholder='{"completedLessons": ...}'></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap;">
+          <button id="import-json-text-btn" class="btn btn-secondary btn-sm">Khôi phục từ văn bản</button>
+          <button id="reset-all-btn" class="btn btn-danger-outline btn-sm">Xóa sạch tiến độ về 0</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-toast" class="toast"></div>
+
+  <!-- Classic defer scripts in exact dependency order (zero CORS on file:// or GitHub Pages) -->
+  <script defer src="./js/state.js"></script>
+  <script defer src="./js/data/uet-cn8-qh2025.js"></script>
+  <script defer src="./js/data/curriculum-phase1-2.js"></script>
+  <script defer src="./js/data/curriculum-phase3-4.js"></script>
+  <script defer src="./js/data/packet-tracer-labs-1.js"></script>
+  <script defer src="./js/data/packet-tracer-labs-2.js"></script>
+  <script defer src="./js/data/cli-cheatsheet.js"></script>
+  <script defer src="./js/tools/subnet-trainer.js"></script>
+  <script defer src="./js/tools/ios-sandbox.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
