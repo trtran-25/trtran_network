@@ -4,6 +4,12 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- **AI Network Tutor (Context-Aware Chatbot):** Thêm cửa sổ trợ lý AI nổi (`js/ai-tutor.js`) tự động đọc ngữ cảnh trang hiện tại (bài học lý thuyết, bước Lab Packet Tracer, video CCNA, Subnet Calculator, Cisco IOS Sandbox) kèm quick-prompt động, copy code block CLI, link điều hướng nội bộ (`#/lesson/...`, `#/lab/...`, `#/ccna/...`) và chế độ Offline fallback tính Subnet / tra lệnh khi chạy `file://`.
+- **Cloudflare Pages Function `/api/chat`:** Triển khai `functions/api/chat.js` bảo mật `GEMINI_API_KEY` phía server bằng secret environment variable, ưu tiên cascade `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `gemini-2.5-flash`.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added
