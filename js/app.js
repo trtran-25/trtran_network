@@ -448,8 +448,19 @@
       nameEl.textContent = Auth.isGuest() ? 'Khách' : user.displayName;
       dotEl.className = 'sync-dot';
       if (user.mode === 'supabase') {
-        dotEl.classList.add(user.syncStatus || 'synced');
-        lblEl.textContent = user.syncStatus === 'syncing' ? 'Đang lưu...' : (user.syncStatus === 'error' ? 'Cần đăng nhập lại' : 'Đã lưu tiến độ');
+        if (user.syncStatus === 'syncing') {
+          dotEl.classList.add('syncing');
+          lblEl.textContent = 'Đang lưu...';
+        } else if (user.syncStatus === 'auth_expired') {
+          dotEl.classList.add('error');
+          lblEl.textContent = 'Phiên hết hạn';
+        } else if (user.syncStatus === 'synced') {
+          dotEl.classList.add('synced');
+          lblEl.textContent = 'Đã lưu tiến độ';
+        } else {
+          dotEl.classList.add('local');
+          lblEl.textContent = 'Đã lưu trên máy';
+        }
       } else if (user.mode === 'local') {
         dotEl.classList.add('local');
         lblEl.textContent = user.cohort || 'Đã lưu trên máy';
@@ -490,7 +501,6 @@
 
     var user = Auth.getCurrentUser();
     var isGuest = Auth.isGuest();
-    var localAccounts = Auth.listLocalAccounts();
     var errHtml = viewState.authError ? '<div class="auth-error-msg">' + escapeHtml(viewState.authError) + '</div>' : '';
 
     if (!isGuest) {
@@ -531,28 +541,7 @@
     var body = '';
 
     if (viewState.authTab === 'login') {
-      var savedListHtml = '';
-      if (localAccounts.length > 0) {
-        savedListHtml = (
-          '<div style="margin-bottom:14px;">' +
-            '<div style="font-size:12.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Tài khoản đã lưu trên trình duyệt này (bấm để chọn nhanh):</div>' +
-            '<div class="account-switcher-list">' +
-              localAccounts.map(function (acc) {
-                return (
-                  '<div class="account-row" data-pick-id="' + escapeHtml(acc.identifier) + '">' +
-                    '<span class="user-avatar-circle" style="background:' + escapeHtml(acc.avatarColor) + ';">' + escapeHtml(Auth.getInitials(acc.displayName)) + '</span>' +
-                    '<div style="flex:1;"><div style="font-weight:700;font-size:13.5px;">' + escapeHtml(acc.displayName) + '</div><div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(acc.identifier) + '</div></div>' +
-                    '<span class="badge">Chọn</span>' +
-                  '</div>'
-                );
-              }).join('') +
-            '</div>' +
-          '</div>'
-        );
-      }
-
       body = (
-        savedListHtml +
         '<form id="auth-login-form">' +
           '<div class="form-group"><label class="form-label">Email</label><input id="login-id" class="form-input" type="email" required autocomplete="username" placeholder="vd: 25022035@vnu.edu.vn"></div>' +
           '<div class="form-group"><label class="form-label">Mật khẩu</label><input id="login-pass" class="form-input" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..."></div>' +
@@ -577,15 +566,6 @@
         viewState.authTab = btn.getAttribute('data-authtab');
         viewState.authError = '';
         renderAuthModalBody();
-      });
-    });
-
-    container.querySelectorAll('[data-pick-id]').forEach(function (row) {
-      row.addEventListener('click', function () {
-        var idInput = container.querySelector('#login-id');
-        var passInput = container.querySelector('#login-pass');
-        if (idInput) idInput.value = row.getAttribute('data-pick-id');
-        if (passInput) passInput.focus();
       });
     });
 

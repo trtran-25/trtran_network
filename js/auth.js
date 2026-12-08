@@ -223,12 +223,20 @@
 
     init: function () {
       migrateLegacyV1ToGuestIfNeeded();
+      if (this.isCloudConfigured()) {
+        try {
+          localStorage.removeItem(USERS_KEY);
+        } catch (e) {}
+      }
       try {
         var raw = localStorage.getItem(SESSION_KEY);
         if (raw) {
           var parsed = JSON.parse(raw);
           if (parsed && parsed.userId) {
             currentUser = Object.assign({}, GUEST_PROFILE, parsed);
+            if (currentUser.mode === 'supabase' && currentUser.syncStatus === 'error') {
+              currentUser.syncStatus = 'local';
+            }
           }
         }
       } catch (e) {
@@ -254,6 +262,7 @@
     },
 
     listLocalAccounts: function () {
+      if (this.isCloudConfigured()) return [];
       var map = readUsersMap();
       return Object.keys(map).map(function (k) {
         var u = map[k];
@@ -588,15 +597,26 @@
     pullCloudProgress: async function () {
       if (currentUser.mode !== 'supabase' || !currentUser.accessToken || !this.isCloudConfigured()) return false;
       var cfg = window.NetEng.CloudConfig.get();
+      async function isAuthExpiredFailure(resp) {
+        var errBody = await resp.clone().json().catch(function () { return {}; });
+        return resp.status === 401 && errBody.code !== '42501';
+      }
       try {
         var url = cfg.supabaseUrl + '/rest/v1/' + cfg.tableName + '?user_id=eq.' + encodeURIComponent(currentUser.userId) + '&select=progress_json,updated_at';
         var resp = await fetch(url, { headers: cloudHeaders(cfg, currentUser.accessToken) });
-        if (resp.status === 401 && await refreshCloudSession()) {
-          resp = await fetch(url, { headers: cloudHeaders(cfg, currentUser.accessToken) });
-        }
         if (!resp.ok) {
-          saveSession({ syncStatus: 'error' });
-          return false;
+          var expired = await isAuthExpiredFailure(resp);
+          if (expired && await refreshCloudSession()) {
+            resp = await fetch(url, { headers: cloudHeaders(cfg, currentUser.accessToken) });
+            if (!resp.ok) {
+              var retryExpired = await isAuthExpiredFailure(resp);
+              saveSession({ syncStatus: retryExpired ? 'auth_expired' : 'local' });
+              return false;
+            }
+          } else {
+            saveSession({ syncStatus: expired ? 'auth_expired' : 'local' });
+            return false;
+          }
         }
         var rows = await resp.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].progress_json) {
@@ -607,7 +627,7 @@
         saveSession({ syncStatus: 'synced', lastSyncAt: new Date().toISOString() });
         return true;
       } catch (e) {
-        saveSession({ syncStatus: 'error' });
+        saveSession({ syncStatus: 'local' });
         return false;
       }
     },
@@ -616,7 +636,12 @@
       if (currentUser.mode !== 'supabase' || !currentUser.accessToken || !this.isCloudConfigured()) return false;
       var cfg = window.NetEng.CloudConfig.get();
       var stateObj = window.NetEng.State ? window.NetEng.State.get() : {};
+      async function isAuthExpiredFailure(resp) {
+        var errBody = await resp.clone().json().catch(function () { return {}; });
+        return resp.status === 401 && errBody.code !== '42501';
+      }
       saveSession({ syncStatus: 'syncing' });
+      var upsertUrl = cfg.supabaseUrl + '/rest/v1/' + cfg.tableName + '?on_conflict=user_id';
       var payload = JSON.stringify({
         user_id: currentUser.userId,
         display_name: currentUser.displayName,
@@ -625,30 +650,37 @@
         updated_at: new Date().toISOString()
       });
       try {
-        var resp = await fetch(cfg.supabaseUrl + '/rest/v1/' + cfg.tableName, {
+        var resp = await fetch(upsertUrl, {
           method: 'POST',
           headers: Object.assign(cloudHeaders(cfg, currentUser.accessToken), {
             'Prefer': 'resolution=merge-duplicates'
           }),
           body: payload
         });
-        if (resp.status === 401 && await refreshCloudSession()) {
-          resp = await fetch(cfg.supabaseUrl + '/rest/v1/' + cfg.tableName, {
-            method: 'POST',
-            headers: Object.assign(cloudHeaders(cfg, currentUser.accessToken), {
-              'Prefer': 'resolution=merge-duplicates'
-            }),
-            body: payload
-          });
-        }
         if (!resp.ok) {
-          saveSession({ syncStatus: 'error' });
-          return false;
+          var expired = await isAuthExpiredFailure(resp);
+          if (expired && await refreshCloudSession()) {
+            resp = await fetch(upsertUrl, {
+              method: 'POST',
+              headers: Object.assign(cloudHeaders(cfg, currentUser.accessToken), {
+                'Prefer': 'resolution=merge-duplicates'
+              }),
+              body: payload
+            });
+            if (!resp.ok) {
+              var retryExpired = await isAuthExpiredFailure(resp);
+              saveSession({ syncStatus: retryExpired ? 'auth_expired' : 'local' });
+              return false;
+            }
+          } else {
+            saveSession({ syncStatus: expired ? 'auth_expired' : 'local' });
+            return false;
+          }
         }
         saveSession({ syncStatus: 'synced', lastSyncAt: new Date().toISOString() });
         return true;
       } catch (e) {
-        saveSession({ syncStatus: 'error' });
+        saveSession({ syncStatus: 'local' });
         return false;
       }
     },

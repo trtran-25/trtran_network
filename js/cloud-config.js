@@ -33,7 +33,9 @@
     '',
     'create policy "Users can update own progress"',
     '  on public.user_progress for update',
-    '  using (auth.uid() = user_id);'
+    '  using (auth.uid() = user_id);',
+    '',
+    'grant select, insert, update on public.user_progress to authenticated;'
   ].join('\n');
 
   var CloudConfig = {
