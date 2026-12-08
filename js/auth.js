@@ -693,7 +693,9 @@
       syncTimer = setTimeout(function () {
         self.syncNow();
       }, 1500);
-    }
+    },
+
+    refreshSession: refreshCloudSession
   };
 
   window.NetEng.Auth = Auth;

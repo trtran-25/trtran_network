@@ -30,13 +30,28 @@
     isOpen: false,
     isLoading: false,
     lastModel: 'gemini-4-hydrogen',
+    userTier: null, // 'vip' | 'standard' | null
+    quota: null, // { hourlyRemaining, dailyRemaining } | null
     history: [], // [{ role: 'user'|'model', text: string, model?: string, images?: [] }]
     pendingImages: [], // [{ id, name, mimeType, data, thumbUrl, previewUrl }]
     domReady: false,
+    authSubscribed: false,
     abortController: null,
     requestId: 0,
     lastContextSig: '',
   };
+
+  function getCloudAuthState() {
+    const Auth = window.NetEng && window.NetEng.Auth ? window.NetEng.Auth : null;
+    const user = Auth && typeof Auth.getCurrentUser === 'function' ? Auth.getCurrentUser() : null;
+    const isGuest = !Auth || typeof Auth.isGuest !== 'function' || Auth.isGuest();
+    const isAuthenticated = Boolean(user && !isGuest && user.mode === 'supabase' && user.accessToken);
+    return {
+      isAuthenticated,
+      accessToken: isAuthenticated ? user.accessToken : '',
+      user,
+    };
+  }
 
   function getApp() {
     return window.NetEng && window.NetEng.App ? window.NetEng.App : null;
@@ -681,6 +696,11 @@
   }
 
   async function handleIncomingFiles(fileList) {
+    if (!getCloudAuthState().isAuthenticated) {
+      syncAuthGateUi();
+      notify('Vui lòng đăng nhập tài khoản để sử dụng Gemini.', 'info');
+      return;
+    }
     const files = Array.from(fileList || []).filter((f) => f && /^image\//i.test(f.type));
     if (files.length === 0) return;
 
@@ -779,6 +799,10 @@
       '<div class="ai-messages" id="ai-messages"></div>',
       '<div class="ai-quick-chips" id="ai-quick-chips"></div>',
       '<div class="ai-attachments-bar" id="ai-attachments-bar" hidden></div>',
+      '<div class="ai-auth-gate" id="ai-auth-gate" hidden>',
+      '  <div class="ai-auth-gate-text">Đăng nhập tài khoản để sử dụng trợ lý <strong>Gemini</strong> (hỏi bài, debug Lab &amp; đọc ảnh).</div>',
+      '  <button type="button" id="ai-login-cta-btn" class="btn btn-primary btn-sm">Đăng nhập / Tạo tài khoản</button>',
+      '</div>',
       '<form class="ai-input-bar" id="ai-chat-form">',
       '  <input type="file" id="ai-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>',
       '  <button type="button" id="ai-attach-btn" class="ai-attach-btn" title="Đính kèm ảnh (hoặc Ctrl+V dán ảnh)" aria-label="Đính kèm ảnh">' +
@@ -803,8 +827,30 @@
 
     bindPanelEvents();
     uiState.domReady = true;
+    syncAuthGateUi();
     refreshContextUi();
     renderMessages();
+  }
+
+  function syncAuthGateUi() {
+    if (!uiState.domReady) return;
+    const auth = getCloudAuthState();
+    const gateEl = document.getElementById('ai-auth-gate');
+    const chipsEl = document.getElementById('ai-quick-chips');
+    const attEl = document.getElementById('ai-attachments-bar');
+    const formEl = document.getElementById('ai-chat-form');
+
+    if (auth.isAuthenticated) {
+      if (gateEl) gateEl.hidden = true;
+      if (chipsEl) chipsEl.hidden = false;
+      if (formEl) formEl.hidden = false;
+      renderPendingAttachments();
+    } else {
+      if (gateEl) gateEl.hidden = false;
+      if (chipsEl) chipsEl.hidden = true;
+      if (attEl) attEl.hidden = true;
+      if (formEl) formEl.hidden = true;
+    }
   }
 
   function syncSendButtonState() {
@@ -840,18 +886,34 @@
 
   function refreshContextUi() {
     if (!uiState.domReady) return;
+    const auth = getCloudAuthState();
     const ctx = collectPageContext();
     const ctxBar = document.getElementById('ai-context-bar');
     const chipsBox = document.getElementById('ai-quick-chips');
     const modelBadge = document.getElementById('ai-model-badge');
 
-    const modelLabel =
-      window.location.protocol === 'file:'
-        ? 'Offline Mode (mở bản web để dùng Gemini 4)'
-        : 'Model: ' + uiState.lastModel;
+    let modelLabel;
+    if (!auth.isAuthenticated) {
+      modelLabel = 'Yêu cầu đăng nhập';
+    } else if (window.location.protocol === 'file:') {
+      modelLabel = 'Offline Mode (mở bản web để dùng Gemini)';
+    } else if (uiState.userTier === 'vip') {
+      modelLabel = 'VIP Unlimited • ' + uiState.lastModel;
+    } else if (uiState.quota && typeof uiState.quota.hourlyRemaining === 'number') {
+      modelLabel = 'Model: ' + uiState.lastModel + ' • Còn ' + uiState.quota.hourlyRemaining + '/15 (giờ)';
+    } else {
+      modelLabel = 'Model: ' + uiState.lastModel;
+    }
 
     const prompts = getQuickPrompts(ctx);
-    const sig = ctx.badgeLabel + '|' + modelLabel + '|' + prompts.map((p) => p.label).join(',');
+    const sig =
+      (auth.isAuthenticated ? '1' : '0') +
+      '|' +
+      ctx.badgeLabel +
+      '|' +
+      modelLabel +
+      '|' +
+      prompts.map((p) => p.label).join(',');
     if (sig === uiState.lastContextSig) return;
     uiState.lastContextSig = sig;
 
@@ -963,16 +1025,24 @@
     fab.setAttribute('aria-expanded', String(uiState.isOpen));
 
     if (uiState.isOpen) {
+      syncAuthGateUi();
       refreshContextUi();
       renderMessages();
       const input = document.getElementById('ai-input');
-      if (input) {
+      if (input && getCloudAuthState().isAuthenticated) {
         setTimeout(() => input.focus(), 60);
       }
     }
   }
 
   async function sendMessage(rawText) {
+    const authState = getCloudAuthState();
+    if (!authState.isAuthenticated) {
+      syncAuthGateUi();
+      notify('Vui lòng đăng nhập tài khoản để sử dụng Gemini.', 'info');
+      return;
+    }
+
     const text = String(rawText || '').trim();
     const attached = uiState.pendingImages.slice();
     if (!text && attached.length === 0) return;
@@ -1080,21 +1150,57 @@
         reqBody.images = attached.map((im) => ({ mimeType: im.mimeType, data: im.data }));
       }
 
-      const res = await fetch(API_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(reqBody),
-        signal: controller.signal,
-      });
+      const postWithToken = (token) =>
+        fetch(API_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+          },
+          body: JSON.stringify(reqBody),
+          signal: controller.signal,
+        });
+
+      let res = await postWithToken(authState.accessToken);
+
+      if (
+        res.status === 401 &&
+        window.NetEng &&
+        window.NetEng.Auth &&
+        typeof window.NetEng.Auth.refreshSession === 'function'
+      ) {
+        const refreshed = await window.NetEng.Auth.refreshSession();
+        if (myReqId !== uiState.requestId) return;
+        if (refreshed) {
+          const nextAuth = getCloudAuthState();
+          if (nextAuth.accessToken) {
+            res = await postWithToken(nextAuth.accessToken);
+          }
+        }
+      }
 
       const data = await res.json().catch(() => ({}));
       if (myReqId !== uiState.requestId) return;
+
+      if (res.status === 401 || res.status === 403 || res.status === 429) {
+        if (res.status === 401) {
+          syncAuthGateUi();
+        }
+        uiState.history.push({
+          role: 'model',
+          text: '⚠️ ' + (data.error || 'Yêu cầu bị từ chối.'),
+          model: res.status === 429 ? 'Giới hạn lượt dùng' : 'Yêu cầu xác thực',
+        });
+        return;
+      }
 
       if (!res.ok || !data.reply) {
         throw new Error(data.error || 'HTTP ' + res.status);
       }
 
       uiState.lastModel = data.model || 'gemini-4-hydrogen';
+      uiState.userTier = data.tier || null;
+      uiState.quota = data.quota || null;
       uiState.history.push({
         role: 'model',
         text: data.reply,
@@ -1149,7 +1255,20 @@
     const fileInput = document.getElementById('ai-file-input');
     const lightbox = document.getElementById('ai-img-lightbox');
     const lightboxImg = document.getElementById('ai-lightbox-img');
+    const loginCtaBtn = document.getElementById('ai-login-cta-btn');
     const panel = document.getElementById('ai-tutor-panel');
+
+    if (loginCtaBtn) {
+      loginCtaBtn.addEventListener('click', () => {
+        if (window.innerWidth <= 680) {
+          togglePanel(false);
+        }
+        const app = getApp();
+        if (app && typeof app.openAuthModal === 'function') {
+          app.openAuthModal();
+        }
+      });
+    }
 
     if (fab) {
       fab.addEventListener('click', () => togglePanel());
@@ -1342,6 +1461,17 @@
   function init() {
     loadHistory();
     renderPanelShell();
+    if (!uiState.authSubscribed && window.NetEng.Auth && typeof window.NetEng.Auth.subscribe === 'function') {
+      uiState.authSubscribed = true;
+      window.NetEng.Auth.subscribe(() => {
+        uiState.userTier = null;
+        uiState.quota = null;
+        uiState.lastContextSig = '';
+        syncAuthGateUi();
+        refreshContextUi();
+        renderMessages();
+      });
+    }
   }
 
   window.NetEng.AITutor = {

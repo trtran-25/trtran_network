@@ -4,6 +4,13 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-09
+
+### Security & Changed
+- **Khóa Origin & Ẩn chẩn đoán nội bộ ([functions/api/chat.js](functions/api/chat.js)):** Chỉ cho phép `Origin` / `Referer` từ `https://trtran.pages.dev` và `https://*.trtran.pages.dev` (từ chối `403`), đồng thời loại bỏ toàn bộ `details`, `colo`, `cascadeTried` khỏi response HTTP.
+- **Chặn khách & Xác thực Supabase JWT ([js/ai-tutor.js](js/ai-tutor.js), [js/auth.js](js/auth.js)):** Yêu cầu Bearer token từ Supabase Auth khi gọi `/api/chat`; khách chưa đăng nhập hiển thị khung khóa yêu cầu đăng nhập thay cho ô nhập liệu.
+- **Phân tầng VIP & Rate-limit Cloudflare KV (`AI_RATE_LIMIT_KV`):** Tài khoản VIP cấu hình trong biến bí mật `VIP_EMAILS` trên Cloudflare được dùng không giới hạn và ưu tiên cascade `gemini-4-hydrogen`; các tài khoản tiêu chuẩn giới hạn `15` câu/giờ, `40` câu/ngày và dùng model tiết kiệm (`gemini-2.5-flash` / `gemini-3.5-flash-lite`).
+
 ## [1.3.1] - 2026-12-09
 
 ### Changed
