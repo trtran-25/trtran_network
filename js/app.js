@@ -472,8 +472,13 @@
   // User Auth & Cloud Sync Modal (Preserved 100%)
   // ============================================================================
   function openAuthModal(defaultTab) {
-    if (defaultTab && defaultTab !== 'cloud') viewState.authTab = defaultTab;
-    else viewState.authTab = Auth.isGuest() ? 'login' : 'profile';
+    if (!Auth.isGuest()) {
+      viewState.authTab = 'account';
+    } else if (defaultTab === 'login' || defaultTab === 'register') {
+      viewState.authTab = defaultTab;
+    } else {
+      viewState.authTab = 'login';
+    }
     viewState.authError = '';
     document.getElementById('auth-modal').classList.add('open');
     renderAuthModalBody();
@@ -485,21 +490,44 @@
 
     var user = Auth.getCurrentUser();
     var isGuest = Auth.isGuest();
-    var isCloud = Auth.isCloudConfigured();
     var localAccounts = Auth.listLocalAccounts();
-    if (viewState.authTab === 'cloud') {
-      viewState.authTab = isGuest ? 'login' : 'profile';
+    var errHtml = viewState.authError ? '<div class="auth-error-msg">' + escapeHtml(viewState.authError) + '</div>' : '';
+
+    if (!isGuest) {
+      container.innerHTML = errHtml + (
+        '<div class="card card-compact" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+          '<span class="user-avatar-circle" style="width:40px;height:40px;font-size:14px;background:' + escapeHtml(user.avatarColor) + ';">' + escapeHtml(Auth.getInitials(user.displayName)) + '</span>' +
+          '<div style="flex:1;min-width:160px;">' +
+            '<div style="font-weight:700;font-size:15px;">' + escapeHtml(user.displayName) + '</div>' +
+            '<div style="font-size:12.5px;color:var(--text-muted);">' + escapeHtml(user.email || user.identifier || '') + '</div>' +
+          '</div>' +
+          '<button id="auth-logout-btn" class="btn btn-danger-outline btn-sm">Đăng xuất</button>' +
+        '</div>'
+      );
+
+      var logoutBtn = container.querySelector('#auth-logout-btn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', function () {
+          Auth.logout();
+          document.getElementById('auth-modal').classList.remove('open');
+          showToast('Đã đăng xuất về chế độ Khách.');
+          route();
+        });
+      }
+      return;
+    }
+
+    if (viewState.authTab !== 'login' && viewState.authTab !== 'register') {
+      viewState.authTab = 'login';
     }
 
     var tabButtons = (
       '<div class="auth-tabs">' +
         '<button class="tab-btn' + (viewState.authTab === 'login' ? ' active' : '') + '" data-authtab="login">Đăng nhập</button>' +
         '<button class="tab-btn' + (viewState.authTab === 'register' ? ' active' : '') + '" data-authtab="register">Tạo tài khoản</button>' +
-        '<button class="tab-btn' + (viewState.authTab === 'profile' ? ' active' : '') + '" data-authtab="profile">Hồ sơ &amp; Đồng bộ</button>' +
       '</div>'
     );
 
-    var errHtml = viewState.authError ? '<div class="auth-error-msg">' + escapeHtml(viewState.authError) + '</div>' : '';
     var body = '';
 
     if (viewState.authTab === 'login') {
@@ -513,7 +541,7 @@
                 return (
                   '<div class="account-row" data-pick-id="' + escapeHtml(acc.identifier) + '">' +
                     '<span class="user-avatar-circle" style="background:' + escapeHtml(acc.avatarColor) + ';">' + escapeHtml(Auth.getInitials(acc.displayName)) + '</span>' +
-                    '<div style="flex:1;"><div style="font-weight:700;font-size:13.5px;">' + escapeHtml(acc.displayName) + '</div><div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(acc.identifier) + ' • ' + escapeHtml(acc.cohort) + '</div></div>' +
+                    '<div style="flex:1;"><div style="font-weight:700;font-size:13.5px;">' + escapeHtml(acc.displayName) + '</div><div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(acc.identifier) + '</div></div>' +
                     '<span class="badge">Chọn</span>' +
                   '</div>'
                 );
@@ -524,76 +552,21 @@
       }
 
       body = (
-        '<div style="font-size:13.2px;color:var(--text-secondary);margin-bottom:12px;">' +
-          (isCloud
-            ? 'Đăng nhập bằng Email và Mật khẩu để tự động lưu và đồng bộ tiến trình học tập trên mọi thiết bị.'
-            : 'Đăng nhập bằng tài khoản đã tạo trên trình duyệt này để tiếp tục lưu tiến trình học tập.') +
-        '</div>' +
         savedListHtml +
         '<form id="auth-login-form">' +
-          '<div class="form-group"><label class="form-label">Email hoặc Tên đăng nhập</label><input id="login-id" class="form-input" required autocomplete="username" placeholder="vd: 25022035@vnu.edu.vn hoặc trunguet"></div>' +
+          '<div class="form-group"><label class="form-label">Email</label><input id="login-id" class="form-input" type="email" required autocomplete="username" placeholder="vd: 25022035@vnu.edu.vn"></div>' +
           '<div class="form-group"><label class="form-label">Mật khẩu</label><input id="login-pass" class="form-input" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..."></div>' +
-          '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer;"><input id="login-merge-guest" type="checkbox"> Gộp thêm tiến trình đang học ở chế độ Khách vào tài khoản này</label>' +
-          '<button type="submit" id="auth-login-submit" class="btn btn-primary" style="width:100%;">Đăng nhập &amp; Tải tiến trình</button>' +
-        '</form>'
-      );
-    } else if (viewState.authTab === 'register') {
-      var swatches = Auth.AVATAR_COLORS.map(function (col) {
-        return '<span class="color-swatch' + (viewState.regColor === col ? ' active' : '') + '" style="background:' + col + ';" data-rcolor="' + col + '"></span>';
-      }).join('');
-
-      body = (
-        '<form id="auth-register-form">' +
-          '<div class="form-group"><label class="form-label">Tên hiển thị</label><input id="reg-name" class="form-input" required placeholder="vd: Trần Thành Trung"></div>' +
-          '<div class="form-group"><label class="form-label">' + (isCloud ? 'Email (dùng để đăng nhập &amp; đồng bộ nhiều thiết bị)' : 'Email hoặc Mã SV UET / Username') + '</label><input id="reg-id" class="form-input" required autocomplete="email" placeholder="vd: 25022035@vnu.edu.vn"></div>' +
-          '<div class="form-group"><label class="form-label">Khóa / Ngành học</label><input id="reg-cohort" class="form-input" value="QH-2025 • CN8 (Khoa học máy tính)"></div>' +
-          '<div class="form-group"><label class="form-label">Màu Avatar</label><div class="color-swatch-row">' + swatches + '</div></div>' +
-          '<div class="form-group"><label class="form-label">Mật khẩu (' + (isCloud ? 'tối thiểu 6 ký tự' : 'tối thiểu 4 ký tự') + ')</label><input id="reg-pass" class="form-input" type="password" required autocomplete="new-password"></div>' +
-          '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer;"><input id="reg-merge-guest" type="checkbox" checked> Chuyển toàn bộ bài học &amp; Lab bạn vừa làm ở chế độ Khách sang tài khoản mới này</label>' +
-          '<button type="submit" id="auth-register-submit" class="btn btn-primary" style="width:100%;">Tạo tài khoản &amp; Bắt đầu lưu tiến trình</button>' +
+          '<button type="submit" id="auth-login-submit" class="btn btn-primary" style="width:100%;">Đăng nhập</button>' +
         '</form>'
       );
     } else {
-      var syncCode = Auth.exportSyncCode();
-      var modeLabel = user.mode === 'supabase' ? 'Tài khoản trực tuyến' : (user.mode === 'local' ? 'Lưu trên trình duyệt' : 'Chế độ Khách');
-      var syncText = user.mode === 'supabase'
-        ? (user.syncStatus === 'syncing' ? 'Đang đồng bộ...' : (user.syncStatus === 'error' ? 'Đồng bộ lỗi — thử lại' : 'Đã đồng bộ'))
-        : '';
       body = (
-        '<div class="card card-compact" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
-          '<span class="user-avatar-circle" style="width:40px;height:40px;font-size:14px;background:' + escapeHtml(user.avatarColor) + ';">' + escapeHtml(Auth.getInitials(user.displayName)) + '</span>' +
-          '<div style="flex:1;min-width:160px;">' +
-            '<div style="font-weight:700;font-size:15px;">' + escapeHtml(user.displayName) + '</div>' +
-            '<div style="font-size:12.5px;color:var(--text-muted);">' + escapeHtml(user.identifier || modeLabel) + ' • <strong>' + escapeHtml(modeLabel) + '</strong>' + (syncText ? ' • ' + escapeHtml(syncText) : '') + '</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:8px;align-items:center;">' +
-            (user.mode === 'supabase' ? '<button type="button" id="cloud-sync-now-btn" class="btn btn-secondary btn-sm">Đồng bộ ngay</button>' : '') +
-            (!isGuest ? '<button id="auth-logout-btn" class="btn btn-danger-outline btn-sm">Đăng xuất</button>' : '') +
-          '</div>' +
-        '</div>' +
-        (!isGuest ? (
-          '<form id="auth-profile-form" style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border-color);">' +
-            '<div class="grid-2">' +
-              '<div class="form-group"><label class="form-label">Sửa tên hiển thị</label><input id="prof-name" class="form-input" value="' + escapeHtml(user.displayName) + '"></div>' +
-              '<div class="form-group"><label class="form-label">Khóa / Định hướng</label><input id="prof-cohort" class="form-input" value="' + escapeHtml(user.cohort) + '"></div>' +
-            '</div>' +
-            '<button type="submit" class="btn btn-secondary btn-sm">Lưu thông tin hồ sơ</button>' +
-          '</form>'
-        ) : '') +
-        '<details style="margin-top:8px;">' +
-          '<summary style="cursor:pointer;font-weight:600;font-size:13.5px;color:var(--text-secondary);">Chuyển tiến độ thủ công bằng mã dự phòng</summary>' +
-          '<div style="margin-top:10px;">' +
-            '<p style="font-size:13px;color:var(--text-secondary);margin:0 0 8px;">Copy chuỗi mã dưới đây sang máy tính / điện thoại khác (hoặc dán từ máy cũ vào) để chuyển nguyên vẹn tài khoản + toàn bộ tiến độ:</p>' +
-            '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
-              '<input id="sync-code-out" class="form-input" readonly value="' + escapeHtml(syncCode) + '">' +
-              '<button id="copy-sync-code-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Copy mã</button>' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;">' +
-              '<input id="sync-code-in" class="form-input" placeholder="Dán mã UETNE2:... vào đây để khôi phục sang máy này">' +
-              '<button id="import-sync-code-btn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">Nạp mã</button>' +
-            '</div>' +
-          '</div>' +
-        '</details>'
+        '<form id="auth-register-form">' +
+          '<div class="form-group"><label class="form-label">Tên</label><input id="reg-name" class="form-input" required autocomplete="name" placeholder="vd: Trần Thành Trung"></div>' +
+          '<div class="form-group"><label class="form-label">Email</label><input id="reg-id" class="form-input" type="email" required autocomplete="email" placeholder="vd: 25022035@vnu.edu.vn"></div>' +
+          '<div class="form-group"><label class="form-label">Mật khẩu</label><input id="reg-pass" class="form-input" type="password" minlength="6" required autocomplete="new-password" placeholder="Tối thiểu 6 ký tự"></div>' +
+          '<button type="submit" id="auth-register-submit" class="btn btn-primary" style="width:100%;">Tạo tài khoản</button>' +
+        '</form>'
       );
     }
 
@@ -616,13 +589,6 @@
       });
     });
 
-    container.querySelectorAll('[data-rcolor]').forEach(function (sw) {
-      sw.addEventListener('click', function () {
-        viewState.regColor = sw.getAttribute('data-rcolor');
-        renderAuthModalBody();
-      });
-    });
-
     var loginForm = container.querySelector('#auth-login-form');
     if (loginForm) {
       loginForm.addEventListener('submit', async function (e) {
@@ -638,7 +604,7 @@
           await Auth.login({
             identifier: container.querySelector('#login-id').value,
             password: container.querySelector('#login-pass').value,
-            mergeGuestProgress: container.querySelector('#login-merge-guest').checked
+            mergeGuestProgress: true
           });
           document.getElementById('auth-modal').classList.remove('open');
           showToast('Đăng nhập thành công! Chào ' + Auth.getCurrentUser().displayName);
@@ -669,13 +635,11 @@
           await Auth.register({
             displayName: container.querySelector('#reg-name').value,
             identifier: container.querySelector('#reg-id').value,
-            cohort: container.querySelector('#reg-cohort').value,
-            avatarColor: viewState.regColor,
             password: container.querySelector('#reg-pass').value,
-            mergeGuestProgress: container.querySelector('#reg-merge-guest').checked
+            mergeGuestProgress: true
           });
           document.getElementById('auth-modal').classList.remove('open');
-          showToast('Tạo tài khoản thành công! Tiến trình của bạn đã được lưu riêng.');
+          showToast('Tạo tài khoản thành công! Chào ' + Auth.getCurrentUser().displayName);
           route();
         } catch (err) {
           if (submitBtn) {
@@ -685,64 +649,6 @@
           viewState.authError = err.message || 'Đăng ký thất bại.';
           renderAuthModalBody();
         }
-      });
-    }
-
-    var profForm = container.querySelector('#auth-profile-form');
-    if (profForm) {
-      profForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        Auth.updateProfile({
-          displayName: container.querySelector('#prof-name').value,
-          cohort: container.querySelector('#prof-cohort').value
-        });
-        showToast('Đã cập nhật thông tin hồ sơ!');
-        renderAuthModalBody();
-        syncChrome(getCurrentRouteKey());
-      });
-    }
-
-    var logoutBtn = container.querySelector('#auth-logout-btn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', function () {
-        Auth.logout();
-        document.getElementById('auth-modal').classList.remove('open');
-        showToast('Đã đăng xuất về chế độ Khách (dữ liệu tài khoản vẫn được giữ nguyên).');
-        route();
-      });
-    }
-
-    var copySyncBtn = container.querySelector('#copy-sync-code-btn');
-    if (copySyncBtn) {
-      copySyncBtn.addEventListener('click', function () {
-        copyText(container.querySelector('#sync-code-out').value, copySyncBtn);
-      });
-    }
-
-    var impSyncBtn = container.querySelector('#import-sync-code-btn');
-    if (impSyncBtn) {
-      impSyncBtn.addEventListener('click', function () {
-        viewState.authError = '';
-        try {
-          var code = container.querySelector('#sync-code-in').value;
-          Auth.importSyncCode(code);
-          document.getElementById('auth-modal').classList.remove('open');
-          showToast('Đã khôi phục tài khoản & tiến độ từ mã dự phòng!');
-          route();
-        } catch (err) {
-          viewState.authError = err.message || 'Mã dự phòng không hợp lệ.';
-          renderAuthModalBody();
-        }
-      });
-    }
-
-    var cloudSyncNowBtn = container.querySelector('#cloud-sync-now-btn');
-    if (cloudSyncNowBtn) {
-      cloudSyncNowBtn.addEventListener('click', async function () {
-        cloudSyncNowBtn.disabled = true;
-        var ok = await Auth.syncNow();
-        showToast(ok ? 'Đã đồng bộ tiến độ thành công!' : 'Đồng bộ thất bại — kiểm tra kết nối mạng hoặc đăng nhập lại.');
-        renderAuthModalBody();
       });
     }
   }

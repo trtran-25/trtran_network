@@ -173,6 +173,33 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(str || '').trim());
   }
 
+  function friendlyAuthError(msg, fallback) {
+    var raw = String(msg || '').trim();
+    if (!raw) return fallback;
+    if (/already registered|already been registered/i.test(raw)) {
+      return 'Email này đã được đăng ký. Vui lòng chuyển sang tab Đăng nhập.';
+    }
+    if (/invalid login credentials/i.test(raw)) {
+      return 'Email hoặc mật khẩu không chính xác.';
+    }
+    if (/email not confirmed/i.test(raw)) {
+      return 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư của bạn.';
+    }
+    if (/password.*6|at least 6/i.test(raw)) {
+      return 'Mật khẩu cần từ 6 ký tự trở lên.';
+    }
+    if (/rate limit|too many requests/i.test(raw)) {
+      return 'Thao tác quá nhanh, vui lòng đợi một lát rồi thử lại.';
+    }
+    if (/invalid.*email|unable to validate email/i.test(raw)) {
+      return 'Địa chỉ email không hợp lệ.';
+    }
+    if (/failed to fetch|networkerror|load failed/i.test(raw)) {
+      return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng rồi thử lại.';
+    }
+    return raw;
+  }
+
   function getInitials(name) {
     var parts = String(name || 'U').trim().split(/\s+/);
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -247,11 +274,16 @@
       var normId = identifier.toLowerCase();
       var password = String((opts && opts.password) || '');
       var cohort = String((opts && opts.cohort) || 'QH-2025 • CN8').trim();
-      var avatarColor = (opts && opts.avatarColor) || AVATAR_COLORS[0];
+      var colorIdx = normId ? (normId.charCodeAt(0) % AVATAR_COLORS.length) : 0;
+      var avatarColor = (opts && opts.avatarColor) || AVATAR_COLORS[colorIdx];
       var mergeGuest = opts && opts.mergeGuestProgress !== false;
 
-      if (displayName.length < 2) throw new Error('Vui lòng nhập Tên hiển thị ít nhất 2 ký tự.');
-      if (normId.length < 3) throw new Error('Email hoặc Mã SV / Tên đăng nhập phải từ 3 ký tự trở lên.');
+      if (displayName.length < 2) throw new Error('Vui lòng nhập Tên ít nhất 2 ký tự.');
+      if (this.isCloudConfigured()) {
+        if (!looksLikeEmail(normId)) throw new Error('Vui lòng nhập địa chỉ Email hợp lệ.');
+      } else if (normId.length < 3) {
+        throw new Error('Email hoặc tên đăng nhập phải từ 3 ký tự trở lên.');
+      }
       if (password.length < 4) throw new Error('Mật khẩu cần tối thiểu 4 ký tự.');
 
       var guestData = mergeGuest ? readUserProgressRaw('guest') : null;
@@ -262,18 +294,23 @@
           throw new Error('Mật khẩu cho tài khoản email cần từ 6 ký tự trở lên.');
         }
         var cfg = window.NetEng.CloudConfig.get();
-        var resp = await fetch(cfg.supabaseUrl + '/auth/v1/signup', {
-          method: 'POST',
-          headers: cloudHeaders(cfg),
-          body: JSON.stringify({
-            email: normId,
-            password: password,
-            data: { display_name: displayName, cohort: cohort, avatar_color: avatarColor }
-          })
-        });
+        var resp;
+        try {
+          resp = await fetch(cfg.supabaseUrl + '/auth/v1/signup', {
+            method: 'POST',
+            headers: cloudHeaders(cfg),
+            body: JSON.stringify({
+              email: normId,
+              password: password,
+              data: { display_name: displayName, cohort: cohort, avatar_color: avatarColor }
+            })
+          });
+        } catch (netErr) {
+          throw new Error('Không thể kết nối đến máy chủ đăng ký. Vui lòng kiểm tra kết nối mạng rồi thử lại.');
+        }
         var data = await resp.json().catch(function () { return {}; });
         if (!resp.ok) {
-          throw new Error(data.msg || data.error_description || data.message || 'Đăng ký tài khoản thất bại.');
+          throw new Error(friendlyAuthError(data.msg || data.error_description || data.message, 'Đăng ký tài khoản thất bại.'));
         }
         var sess = (data && data.session) ? data.session : data;
         var accessToken = sess && sess.access_token ? sess.access_token : '';
@@ -361,42 +398,54 @@
       // Cloud path if Supabase configured + email login
       if (this.isCloudConfigured() && looksLikeEmail(normId)) {
         var cfg = window.NetEng.CloudConfig.get();
-        var resp = await fetch(cfg.supabaseUrl + '/auth/v1/token?grant_type=password', {
-          method: 'POST',
-          headers: cloudHeaders(cfg),
-          body: JSON.stringify({ email: normId, password: password })
-        });
-        var data = await resp.json().catch(function () { return {}; });
-        var sess = (data && data.session) ? data.session : data;
-        var accessToken = sess && sess.access_token ? sess.access_token : '';
-        var refreshToken = sess && sess.refresh_token ? sess.refresh_token : '';
-        var sbUser = (data && data.user) || (sess && sess.user) || null;
-        if (!resp.ok || !accessToken || !sbUser) {
-          throw new Error(data.error_description || data.msg || data.message || 'Sai email hoặc mật khẩu.');
+        var resp = null;
+        var netErr = null;
+        try {
+          resp = await fetch(cfg.supabaseUrl + '/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            headers: cloudHeaders(cfg),
+            body: JSON.stringify({ email: normId, password: password })
+          });
+        } catch (err) {
+          netErr = err;
         }
-        var meta = sbUser.user_metadata || {};
-        var uid = sbUser.id;
-        saveSession({
-          userId: uid,
-          mode: 'supabase',
-          displayName: meta.display_name || normId.split('@')[0],
-          identifier: normId,
-          email: normId,
-          cohort: meta.cohort || 'QH-2025 • CN8',
-          avatarColor: meta.avatar_color || '#0284c7',
-          accessToken: accessToken,
-          refreshToken: refreshToken,
-          syncStatus: 'syncing'
-        }, true);
-        if (window.NetEng.State) {
-          window.NetEng.State.loadForUser(uid);
+        if (netErr) {
+          if (!readUsersMap()[normId]) {
+            throw new Error('Không thể kết nối đến máy chủ đăng nhập. Vui lòng kiểm tra kết nối mạng rồi thử lại.');
+          }
+        } else {
+          var data = await resp.json().catch(function () { return {}; });
+          var sess = (data && data.session) ? data.session : data;
+          var accessToken = sess && sess.access_token ? sess.access_token : '';
+          var refreshToken = sess && sess.refresh_token ? sess.refresh_token : '';
+          var sbUser = (data && data.user) || (sess && sess.user) || null;
+          if (!resp.ok || !accessToken || !sbUser) {
+            throw new Error(friendlyAuthError(data.error_description || data.msg || data.message, 'Email hoặc mật khẩu không chính xác.'));
+          }
+          var meta = sbUser.user_metadata || {};
+          var uid = sbUser.id;
+          saveSession({
+            userId: uid,
+            mode: 'supabase',
+            displayName: meta.display_name || normId.split('@')[0],
+            identifier: normId,
+            email: normId,
+            cohort: meta.cohort || 'QH-2025 • CN8',
+            avatarColor: meta.avatar_color || '#0284c7',
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            syncStatus: 'syncing'
+          }, true);
+          if (window.NetEng.State) {
+            window.NetEng.State.loadForUser(uid);
+          }
+          await this.pullCloudProgress();
+          if (guestData && window.NetEng.State) {
+            window.NetEng.State.mergeProgressFrom(guestData);
+            await this.syncNow();
+          }
+          return currentUser;
         }
-        await this.pullCloudProgress();
-        if (guestData && window.NetEng.State) {
-          window.NetEng.State.mergeProgressFrom(guestData);
-          await this.syncNow();
-        }
-        return currentUser;
       }
 
       // Local verification

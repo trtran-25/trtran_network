@@ -40,37 +40,19 @@
     SUPABASE_SETUP_SQL: SUPABASE_SETUP_SQL,
 
     get: function () {
-      var merged = Object.assign({}, DEFAULT_CONFIG);
       try {
-        var raw = localStorage.getItem(CLOUD_CFG_KEY);
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            if (parsed.supabaseUrl) merged.supabaseUrl = String(parsed.supabaseUrl).trim().replace(/\/+$/, '');
-            if (parsed.supabaseAnonKey) merged.supabaseAnonKey = String(parsed.supabaseAnonKey).trim();
-            if (parsed.tableName) merged.tableName = String(parsed.tableName).trim();
-          }
-        }
+        localStorage.removeItem(CLOUD_CFG_KEY);
       } catch (e) {}
+      var merged = Object.assign({}, DEFAULT_CONFIG);
       if (merged.supabaseUrl) {
-        merged.supabaseUrl = merged.supabaseUrl.replace(/\/+$/, '');
+        merged.supabaseUrl = String(merged.supabaseUrl).trim().replace(/\/+$/, '');
       }
       return merged;
     },
 
-    saveOverride: function (supabaseUrl, supabaseAnonKey) {
-      var cleanUrl = String(supabaseUrl || '').trim().replace(/\/+$/, '');
-      var cleanKey = String(supabaseAnonKey || '').trim();
+    saveOverride: function () {
       try {
-        if (!cleanUrl && !cleanKey) {
-          localStorage.removeItem(CLOUD_CFG_KEY);
-        } else {
-          localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({
-            supabaseUrl: cleanUrl,
-            supabaseAnonKey: cleanKey,
-            tableName: 'user_progress'
-          }));
-        }
+        localStorage.removeItem(CLOUD_CFG_KEY);
       } catch (e) {}
       return this.get();
     },
