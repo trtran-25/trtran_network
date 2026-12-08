@@ -1,0 +1,17 @@
+name: Đề xuất tính năng (Feature Request)
+description: Đề xuất thêm bài học, bài lab Packet Tracer hoặc công cụ thực hành mới
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Ý tưởng đề xuất
+      description: Mô tả tính năng hoặc nội dung bạn muốn bổ sung cho trtran NetEngineer.
+    validations:
+      required: true
+  - type: textarea
+    id: benefit
+    attributes:
+      label: Lợi ích cho người học
+      description: Đề xuất này giúp ích gì cho quá trình tự học Network Engineer?

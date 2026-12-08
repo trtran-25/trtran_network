@@ -1,0 +1,27 @@
+name: Báo lỗi (Bug Report)
+description: Báo cáo lỗi hiển thị, nội dung bài học/lab hoặc sự cố đăng nhập
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả lỗi
+      description: Lỗi xảy ra ở đâu và bạn thấy kết quả gì?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Mở trang https://trtran.pages.dev
+        2. Bấm vào...
+        3. Thấy lỗi...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Thiết bị & Trình duyệt
+      placeholder: "VD: iPhone 15 Safari / Windows 11 Chrome"

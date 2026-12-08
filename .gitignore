@@ -2,3 +2,9 @@
 Thumbs.db
 desktop.ini
 *.log
+.env
+.env.local
+.vscode/
+.idea/
+.wrangler/
+node_modules/

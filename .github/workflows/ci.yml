@@ -1,0 +1,59 @@
+name: CI Quality Check
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main", "develop"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: find js -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Validate CSS braces, local assets, and DOM IDs
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+
+            const css = fs.readFileSync("css/styles.css", "utf8");
+            const open = (css.match(/\{/g) || []).length;
+            const close = (css.match(/\}/g) || []).length;
+            if (open !== close) {
+              throw new Error(`CSS brace mismatch: ${open} open vs ${close} close`);
+            }
+            console.log(`CSS braces OK: ${open}/${close}`);
+
+            const html = fs.readFileSync("index.html", "utf8");
+            const assetRefs = [...html.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map(m => m[1]);
+            for (const ref of assetRefs) {
+              if (!fs.existsSync(path.resolve(ref))) {
+                throw new Error(`Missing local asset referenced in index.html: ${ref}`);
+              }
+            }
+            console.log(`Local assets OK: ${assetRefs.length} files verified`);
+
+            const app = fs.readFileSync("js/app.js", "utf8");
+            const ids = new Set([...app.matchAll(/document\.getElementById\(["\x27]([^"\x27]+)["\x27]\)/g)].map(m => m[1]));
+            for (const id of ids) {
+              const pat = `id="${id}"`;
+              if (!html.includes(pat) && !app.includes(pat)) {
+                throw new Error(`DOM ID referenced by app.js not found: ${id}`);
+              }
+            }
+            console.log(`DOM IDs OK: ${ids.size} IDs verified`);
+          '

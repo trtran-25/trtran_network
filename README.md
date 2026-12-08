@@ -2,13 +2,15 @@
 
 <p align="left">
   <a href="https://trtran.pages.dev"><img src="https://img.shields.io/badge/Live%20Web-trtran.pages.dev-0056D2?style=for-the-badge&logo=cloudflarepages&logoColor=white" alt="Live Demo"></a>
+  <a href="https://github.com/trtran-25/trtran_network/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/trtran-25/trtran_network/ci.yml?branch=main&style=for-the-badge&label=CI%20Check" alt="CI Status"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/Cloudflare%20Pages-Auto%20Deploy-F38020?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare Pages">
   <img src="https://img.shields.io/badge/Supabase-Auth%20%26%20Sync-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase">
-  <img src="https://img.shields.io/badge/Zero--Build-HTML%20%E2%80%A2%20CSS%20%E2%80%A2%20JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="Vanilla JS">
 </p>
 
-> **Trải nghiệm trực tiếp ngay tại:** **[https://trtran.pages.dev](https://trtran.pages.dev)**
-> Repository chính thức: [https://github.com/trtran-25/trtran_network](https://github.com/trtran-25/trtran_network)
+> - **Production (ổn định):** **[https://trtran.pages.dev](https://trtran.pages.dev)** *(tự động deploy từ nhánh `main`)*
+> - **Staging Preview (thử nghiệm):** **[https://develop.trtran.pages.dev](https://develop.trtran.pages.dev)** *(tự động deploy từ nhánh `develop`)*
+> - **Repository chính thức:** [https://github.com/trtran-25/trtran_network](https://github.com/trtran-25/trtran_network)
 
 **trtran NetEngineer** là nền tảng học **Network Engineer từ con số 0 đến thực chiến**, tổng hợp và Việt hóa trực tiếp từ giáo trình đại học mở (UC Berkeley CS168, Stanford CS144, MIT 6.033, UMass Kurose-Ross) & đặc tả chuẩn IETF RFC / IEEE 802, kết hợp **16 bài học tương tác**, **13 bài Lab Cisco Packet Tracer**, **công cụ tính Subnet / mô phỏng Cisco IOS CLI** ngay trên trình duyệt và **lộ trình 135 tín chỉ ngành Khoa học máy tính (`CN8`, `QH-2025`) UET-VNU**.
 
@@ -42,7 +44,11 @@
 
 ```text
 .
-├── index.html                        # Entry point, SEO/OpenGraph & giao diện App Shell + Mobile Bottom Nav
+├── .github/
+│   ├── ISSUE_TEMPLATE/               # Mẫu báo lỗi (bug_report.yml) & đề xuất tính năng
+│   ├── PULL_REQUEST_TEMPLATE.md      # Checklist chuẩn khi tạo Pull Request
+│   └── workflows/
+│       └── ci.yml                    # CI tự động kiểm tra JS, CSS, assets & DOM IDs
 ├── css/
 │   └── styles.css                    # Design system (Light/Dark, SF Pro Display/Text, responsive mobile)
 ├── js/
@@ -50,21 +56,26 @@
 │   ├── auth.js                       # Quản lý phiên đăng nhập, Supabase Auth & đồng bộ tiến trình
 │   ├── cloud-config.js               # Cấu hình kết nối Supabase (URL, Publishable Key, schema RLS)
 │   ├── state.js                      # Quản lý trạng thái tiến độ học, XP, rank & xuất/nhập JSON
-│   ├── data/
-│   │   ├── phase1-foundations.js     # Nội dung Module 1
-│   │   ├── phase2-switching.js       # Nội dung Module 2
-│   │   ├── phase3-routing.js         # Nội dung Module 3
-│   │   ├── phase4-security-modern.js # Nội dung Module 4
-│   │   ├── packet-tracer-labs-1.js   # Lab 00 – Lab 06 (Cisco Packet Tracer)
-│   │   ├── packet-tracer-labs-2.js   # Lab 07 – Lab 12 (Cisco Packet Tracer)
-│   │   ├── uet-cn8-qh2025.js         # Dữ liệu lộ trình 135 TC ngành CN8 QH-2025 (UET-VNU)
-│   │   ├── academic-sources.js       # Thư viện tài liệu Đại học & IETF RFC gốc
-│   │   └── cli-cheatsheet.js         # Bảng tra cứu lệnh & từ điển thuật ngữ
-│   └── tools/
-│       ├── subnet-trainer.js         # Công cụ tính IPv4 Subnetting & VLSM
-│       └── ios-sandbox.js            # Trình giả lập Cisco IOS CLI
+│   ├── data/                         # Nội dung Module 1–4, 13 Lab PT, lộ trình CN8, RFC & CLI cheatsheet
+│   └── tools/                        # Subnetting/VLSM Trainer & Cisco IOS CLI Simulator
+├── index.html                        # Entry point, SEO/OpenGraph & App Shell + Mobile Bottom Nav
+├── CHANGELOG.md                      # Lịch sử phiên bản theo chuẩn Keep a Changelog
+├── CONTRIBUTING.md                   # Quy trình nhánh Git & hướng dẫn đóng góp
+├── LICENSE                           # Giấy phép MIT
 └── start-app.bat                     # Mở nhanh ứng dụng offline trên Windows
 ```
+
+---
+
+## Quy trình Git & Đóng góp
+
+Dự án tổ chức theo mô hình 2 nhánh chính:
+
+- `main`: bản Production luôn ổn định tại [trtran.pages.dev](https://trtran.pages.dev).
+- `develop`: nhánh thử nghiệm tổng hợp tại [develop.trtran.pages.dev](https://develop.trtran.pages.dev).
+- Mọi tính năng mới (`feat/...`) hoặc sửa lỗi (`fix/...`) đều mở Pull Request vào `develop` và phải vượt qua CI check (`.github/workflows/ci.yml`).
+
+Xem chi tiết tại [CONTRIBUTING.md](./CONTRIBUTING.md), theo dõi thay đổi tại [CHANGELOG.md](./CHANGELOG.md) và điều khoản sử dụng tại [LICENSE](./LICENSE).
 
 ---
 
