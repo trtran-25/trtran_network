@@ -6,8 +6,8 @@
 
   // Điền sẵn Supabase URL & Anon Key tại đây trước khi push GitHub Pages nếu muốn bật Cloud chung cho mọi user.
   var DEFAULT_CONFIG = {
-    supabaseUrl: '',
-    supabaseAnonKey: '',
+    supabaseUrl: 'https://wountrjmdawtmnlzwepu.supabase.co',
+    supabaseAnonKey: 'sb_publishable_UaKbAqq0JFbFQvMTrVYwgA_-QPEQsqk',
     tableName: 'user_progress'
   };
 
