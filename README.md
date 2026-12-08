@@ -29,7 +29,7 @@
   - **Bảng tra cứu lệnh & Từ điển A–Z:** Lọc nhanh câu lệnh Cisco IOS / Linux và thuật ngữ mạng cốt lõi.
 - **Thư viện giáo trình (`#/sources`):** Tổng hợp link đọc miễn phí từ UC Berkeley, Stanford, MIT, UMass, UCLouvain và đặc tả IETF RFC / IEEE 802.
 - **Tối ưu đa thiết bị & Font SF Pro:** Hỗ trợ Light / Dark mode, dùng hệ font **SF Pro Display / SF Pro Text** (fallback **Inter** & **JetBrains Mono**), thanh điều hướng đáy iOS (`mobile-bottom-nav`), bảng trượt ngang và form chống tự zoom trên iPhone Safari.
-- **AI Network Tutor (Gemini 4 Cascade + Vision):** Cửa sổ chatbot AI nổi tích hợp trực tiếp trên mọi trang, tự động đọc ngữ cảnh bài học, Lab Packet Tracer, video CCNA, Subnet Calculator và IOS CLI Sandbox hiện tại; hỗ trợ **đọc & phân tích hình ảnh** (chụp màn hình sơ đồ Packet Tracer, lỗi Cisco IOS CLI, đề bài qua tải ảnh / dán `Ctrl+V` / kéo-thả) qua Cloudflare Pages Function (`/api/chat` -> `gemini-4-hydrogen` → `3.5-flash-lite` → `2.5-flash`).
+- **Gemini AI (Context-Aware + Vision):** Cửa sổ chatbot Gemini nổi tích hợp trực tiếp trên mọi trang, tự động đọc ngữ cảnh bài học, Lab Packet Tracer, video CCNA, Subnet Calculator và IOS CLI Sandbox hiện tại; hỗ trợ **đọc & phân tích hình ảnh** (chụp màn hình sơ đồ Packet Tracer, lỗi Cisco IOS CLI, đề bài qua tải ảnh / dán `Ctrl+V` / kéo-thả) qua Cloudflare Pages Function (`/api/chat` -> `gemini-4-hydrogen` → `3.5-flash-lite` → `2.5-flash`).
 - **Lưu tiến trình theo tài khoản:** Hỗ trợ chế độ Khách trên máy hoặc đăng ký / đăng nhập tài khoản qua **Supabase Auth** kèm đồng bộ tiến độ (`public.user_progress` với Row-Level Security).
 
 ---
@@ -58,9 +58,9 @@
 │   └── styles.css                    # Design system (Light/Dark, SF Pro Display/Text, CCNA & mobile UI)
 ├── functions/
 │   └── api/
-│       └── chat.js                   # Cloudflare Pages Function gọi Gemini API (cascade Gemini 4 -> 3.8 -> 3.5 -> 2.5)
+│       └── chat.js                   # Cloudflare Pages Function gọi Gemini API (cascade Gemini 4 -> 3.5 -> 2.5 + Vision)
 ├── js/
-│   ├── ai-tutor.js                   # Widget chatbot AI đọc sâu ngữ cảnh bài học, Lab, CCNA & Tool
+│   ├── ai-tutor.js                   # Widget chatbot Gemini đọc ngữ cảnh bài học, Lab, CCNA, Tool & ảnh
 │   ├── app.js                        # Router hash (#/...), Lesson/Lab player, CCNA Hub, Quiz & Auth modal
 │   ├── auth.js                       # Quản lý phiên đăng nhập, Supabase Auth & đồng bộ tiến trình
 │   ├── cloud-config.js               # Cấu hình kết nối Supabase (URL, Publishable Key, schema RLS)

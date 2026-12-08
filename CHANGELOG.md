@@ -4,6 +4,11 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-09
+
+### Changed
+- Giữ nguyên tên hiển thị và danh xưng của chatbot AI là **Gemini** trên nút mở, thanh tiêu đề, lời chào và system prompt (`js/ai-tutor.js`, `functions/api/chat.js`, `README.md`).
+
 ## [1.3.0] - 2026-12-09
 
 ### Added

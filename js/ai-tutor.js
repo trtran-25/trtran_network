@@ -741,20 +741,20 @@
     fab.type = 'button';
     fab.id = 'ai-tutor-fab';
     fab.className = 'ai-fab';
-    fab.setAttribute('aria-label', 'Mở trợ lý AI Network Tutor');
+    fab.setAttribute('aria-label', 'Mở Gemini');
     fab.setAttribute('aria-expanded', 'false');
     fab.innerHTML =
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>' +
       '<path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/>' +
       '</svg>' +
-      '<span class="ai-fab-label">AI Tutor</span>';
+      '<span class="ai-fab-label">Gemini</span>';
 
     const panel = document.createElement('aside');
     panel.id = 'ai-tutor-panel';
     panel.className = 'ai-panel';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'trtran AI Network Tutor');
+    panel.setAttribute('aria-label', 'Gemini');
     panel.hidden = true;
 
     panel.innerHTML = [
@@ -762,7 +762,7 @@
       '  <div class="ai-header-title">',
       '    <span class="ai-dot" aria-hidden="true"></span>',
       '    <div>',
-      '      <div class="ai-name">trtran AI Tutor</div>',
+      '      <div class="ai-name">Gemini</div>',
       '      <div class="ai-model-sub" id="ai-model-badge">Gemini 4 • Context-Aware</div>',
       '    </div>',
       '  </div>',
@@ -784,7 +784,7 @@
       '  <button type="button" id="ai-attach-btn" class="ai-attach-btn" title="Đính kèm ảnh (hoặc Ctrl+V dán ảnh)" aria-label="Đính kèm ảnh">' +
         ATTACH_ICON_SVG +
         '</button>',
-      '  <textarea id="ai-input" rows="1" placeholder="Hỏi bài, dán ảnh (Ctrl+V) hoặc gửi lỗi CLI..." aria-label="Nhập câu hỏi cho AI Tutor"></textarea>',
+      '  <textarea id="ai-input" rows="1" placeholder="Hỏi bài, dán ảnh (Ctrl+V) hoặc gửi lỗi CLI..." aria-label="Nhập câu hỏi cho Gemini"></textarea>',
       '  <button type="submit" id="ai-send-btn" class="ai-send-btn" aria-label="Gửi câu hỏi">',
       '    ' + SEND_ICON_SVG,
       '  </button>',
@@ -890,7 +890,7 @@
       '<div class="ai-msg ai-msg-bot">' +
       '<div class="ai-msg-bubble">' +
       formatMessageHtml(
-        'Xin chào! Mình là **trtran AI Tutor**. Mình đang đọc trực tiếp ngữ cảnh `' +
+        'Xin chào! Mình là **Gemini**. Mình đang đọc trực tiếp ngữ cảnh `' +
           ctx.badgeLabel +
           '`.\n\nBạn có thể hỏi bất cứ vấn đề nào về bài học, nhờ giải **Subnet/VLSM**, dán cấu hình **Cisco IOS**, hoặc **gửi / dán ảnh (`Ctrl+V`)** sơ đồ Packet Tracer & màn hình lỗi để mình đọc ảnh và hướng dẫn xử lý!'
       ) +
@@ -1167,7 +1167,7 @@
         saveHistory();
         refreshContextUi();
         renderMessages();
-        notify('Đã làm mới hội thoại AI Tutor.', 'success');
+        notify('Đã làm mới hội thoại Gemini.', 'success');
       });
     }
 

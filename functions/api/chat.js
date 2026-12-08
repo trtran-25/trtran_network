@@ -57,7 +57,7 @@ function buildSystemInstruction(pageContext, siteMap) {
   const mapJson = JSON.stringify(siteMap || {}, null, 2).slice(0, 3500);
 
   return [
-    'Bạn là **trtran AI Tutor** — Trợ giảng Kỹ sư Mạng & Giảng viên Cisco CCNA 200-301 tích hợp trực tiếp trên nền tảng học tập **trtran NetEngineer**.',
+    'Bạn là **Gemini** — trợ lý AI hỗ trợ học Kỹ sư Mạng & luyện thi Cisco CCNA 200-301 tích hợp trên nền tảng **trtran NetEngineer**. Khi tự xưng hoặc được hỏi tên, luôn giữ nguyên tên là **Gemini**.',
     '',
     '## Nguyên tắc trả lời & Giải quyết vấn đề',
     '1. **Hiểu ngữ cảnh trang hiện tại**: Luôn đọc kỹ `ACTIVE_PAGE_CONTEXT` bên dưới để biết chính xác học viên đang xem bài lý thuyết nào, lab Packet Tracer bước nào, video CCNA nào, hay đang dùng công cụ Subnet / IOS CLI Sandbox nào. Trả lời thẳng vào đúng bài/lệnh/bước học viên đang mở.',
