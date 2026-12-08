@@ -106,10 +106,11 @@ export async function onRequestPost(context) {
   const apiKey = typeof context.env?.GEMINI_API_KEY === 'string'
     ? context.env.GEMINI_API_KEY.trim()
     : '';
-  if (!apiKey) {
+  const hasProxy = Boolean(context.env?.GEMINI_PROXY || context.env?.GEMINI_PROXY_URL);
+  if (!apiKey && !hasProxy) {
     return jsonResponse(
       {
-        error: 'Chưa cấu hình biến bí mật GEMINI_API_KEY trên Cloudflare Pages.',
+        error: 'Chưa cấu hình biến bí mật GEMINI_API_KEY hoặc GEMINI_PROXY trên Cloudflare Pages.',
       },
       503
     );
@@ -145,22 +146,45 @@ export async function onRequestPost(context) {
 
   for (const model of cascade) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort('timeout'), 12000);
+    const timer = setTimeout(() => controller.abort('timeout'), 15000);
 
     try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent`;
+      let res;
+      if (context.env?.GEMINI_PROXY) {
+        res = await context.env.GEMINI_PROXY.fetch('https://gemini-proxy.internal/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, payload }),
+          signal: controller.signal,
+        });
+      } else if (context.env?.GEMINI_PROXY_URL) {
+        const headers = { 'Content-Type': 'application/json' };
+        if (context.env.PROXY_AUTH_TOKEN) {
+          headers.Authorization = `Bearer ${context.env.PROXY_AUTH_TOKEN}`;
+        }
+        res = await fetch(context.env.GEMINI_PROXY_URL, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ model, payload }),
+          signal: controller.signal,
+        });
+      } else {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:generateContent`;
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
+        res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      }
+
+      const colo = res.headers.get('X-Worker-Colo') || undefined;
 
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
@@ -174,7 +198,7 @@ export async function onRequestPost(context) {
           // keep raw snippet
         }
         lastError = `${model}: HTTP ${res.status} (${upstreamMsg})`;
-        cascadeTried.push({ model, status: res.status, reason: upstreamMsg });
+        cascadeTried.push({ model, status: res.status, colo, reason: upstreamMsg });
 
         // Key / Auth error -> stop cascade immediately
         if (res.status === 401 || res.status === 403) {
@@ -207,14 +231,15 @@ export async function onRequestPost(context) {
       if (!reply) {
         const finishReason = data?.candidates?.[0]?.finishReason || 'EMPTY';
         lastError = `${model}: ${finishReason}`;
-        cascadeTried.push({ model, status: `empty:${finishReason}` });
+        cascadeTried.push({ model, status: `empty:${finishReason}`, colo });
         continue;
       }
 
-      cascadeTried.push({ model, status: 200 });
+      cascadeTried.push({ model, status: 200, colo });
       return jsonResponse({
         reply,
         model,
+        colo,
         cascadeTried,
       });
     } catch (err) {
