@@ -115,12 +115,39 @@
     } catch (e) {}
   }
 
-  function saveSession(sessionObj) {
-    currentUser = Object.assign({}, GUEST_PROFILE, sessionObj);
+  function saveSession(sessionObj, replaceAll) {
+    var base = replaceAll ? GUEST_PROFILE : (currentUser || GUEST_PROFILE);
+    currentUser = Object.assign({}, GUEST_PROFILE, base, sessionObj);
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
     } catch (e) {}
     notify();
+  }
+
+  async function refreshCloudSession() {
+    if (currentUser.mode !== 'supabase' || !currentUser.refreshToken || !window.NetEng || !window.NetEng.CloudConfig || !window.NetEng.CloudConfig.isConfigured()) {
+      return false;
+    }
+    var cfg = window.NetEng.CloudConfig.get();
+    try {
+      var resp = await fetch(cfg.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: cloudHeaders(cfg),
+        body: JSON.stringify({ refresh_token: currentUser.refreshToken })
+      });
+      var data = await resp.json().catch(function () { return {}; });
+      var sess = (data && data.session) ? data.session : data;
+      if (!resp.ok || !sess || !sess.access_token) {
+        return false;
+      }
+      saveSession({
+        accessToken: sess.access_token,
+        refreshToken: sess.refresh_token || currentUser.refreshToken
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   function readUserProgressRaw(userId) {
@@ -232,7 +259,7 @@
       // Cloud path (Supabase Auth) if configured and email is provided
       if (this.isCloudConfigured() && looksLikeEmail(normId)) {
         if (password.length < 6) {
-          throw new Error('Supabase Cloud yêu cầu mật khẩu từ 6 ký tự trở lên.');
+          throw new Error('Mật khẩu cho tài khoản email cần từ 6 ký tự trở lên.');
         }
         var cfg = window.NetEng.CloudConfig.get();
         var resp = await fetch(cfg.supabaseUrl + '/auth/v1/signup', {
@@ -246,12 +273,16 @@
         });
         var data = await resp.json().catch(function () { return {}; });
         if (!resp.ok) {
-          throw new Error(data.msg || data.error_description || data.message || 'Đăng ký Cloud thất bại.');
+          throw new Error(data.msg || data.error_description || data.message || 'Đăng ký tài khoản thất bại.');
         }
-        if (!data.access_token || !data.user) {
-          throw new Error('Đã tạo tài khoản Cloud! Vui lòng xác nhận Email của bạn rồi Đăng nhập.');
+        var sess = (data && data.session) ? data.session : data;
+        var accessToken = sess && sess.access_token ? sess.access_token : '';
+        var refreshToken = sess && sess.refresh_token ? sess.refresh_token : '';
+        var sbUser = (data && data.user) || (sess && sess.user) || null;
+        if (!accessToken || !sbUser) {
+          throw new Error('Đã tạo tài khoản! Vui lòng kiểm tra hộp thư để xác nhận Email rồi Đăng nhập.');
         }
-        var uid = data.user.id;
+        var uid = sbUser.id;
         saveSession({
           userId: uid,
           mode: 'supabase',
@@ -260,11 +291,11 @@
           email: normId,
           cohort: cohort,
           avatarColor: avatarColor,
-          accessToken: data.access_token,
-          refreshToken: data.refresh_token || '',
+          accessToken: accessToken,
+          refreshToken: refreshToken,
           syncStatus: 'syncing',
           lastSyncAt: null
-        });
+        }, true);
         if (window.NetEng.State) {
           window.NetEng.State.loadForUser(uid);
           if (guestData) window.NetEng.State.mergeProgressFrom(guestData);
@@ -308,7 +339,7 @@
         refreshToken: '',
         syncStatus: 'local',
         lastSyncAt: new Date().toISOString()
-      });
+      }, true);
 
       if (window.NetEng.State) {
         window.NetEng.State.loadForUser(localUserId);
@@ -336,11 +367,15 @@
           body: JSON.stringify({ email: normId, password: password })
         });
         var data = await resp.json().catch(function () { return {}; });
-        if (!resp.ok || !data.access_token || !data.user) {
-          throw new Error(data.error_description || data.msg || 'Sai email hoặc mật khẩu Cloud.');
+        var sess = (data && data.session) ? data.session : data;
+        var accessToken = sess && sess.access_token ? sess.access_token : '';
+        var refreshToken = sess && sess.refresh_token ? sess.refresh_token : '';
+        var sbUser = (data && data.user) || (sess && sess.user) || null;
+        if (!resp.ok || !accessToken || !sbUser) {
+          throw new Error(data.error_description || data.msg || data.message || 'Sai email hoặc mật khẩu.');
         }
-        var meta = data.user.user_metadata || {};
-        var uid = data.user.id;
+        var meta = sbUser.user_metadata || {};
+        var uid = sbUser.id;
         saveSession({
           userId: uid,
           mode: 'supabase',
@@ -349,10 +384,10 @@
           email: normId,
           cohort: meta.cohort || 'QH-2025 • CN8',
           avatarColor: meta.avatar_color || '#0284c7',
-          accessToken: data.access_token,
-          refreshToken: data.refresh_token || '',
+          accessToken: accessToken,
+          refreshToken: refreshToken,
           syncStatus: 'syncing'
-        });
+        }, true);
         if (window.NetEng.State) {
           window.NetEng.State.loadForUser(uid);
         }
@@ -387,7 +422,7 @@
         refreshToken: '',
         syncStatus: 'local',
         lastSyncAt: new Date().toISOString()
-      });
+      }, true);
 
       if (window.NetEng.State) {
         window.NetEng.State.loadForUser(account.id);
@@ -425,7 +460,7 @@
 
     logout: function () {
       clearTimeout(syncTimer);
-      saveSession(GUEST_PROFILE);
+      saveSession(GUEST_PROFILE, true);
       if (window.NetEng.State) {
         window.NetEng.State.loadForUser('guest');
       }
@@ -492,7 +527,7 @@
         avatarColor: prof.avatarColor || '#0284c7',
         syncStatus: 'local',
         lastSyncAt: new Date().toISOString()
-      });
+      }, true);
 
       if (window.NetEng.State) {
         window.NetEng.State.loadForUser(targetUid);
@@ -507,6 +542,9 @@
       try {
         var url = cfg.supabaseUrl + '/rest/v1/' + cfg.tableName + '?user_id=eq.' + encodeURIComponent(currentUser.userId) + '&select=progress_json,updated_at';
         var resp = await fetch(url, { headers: cloudHeaders(cfg, currentUser.accessToken) });
+        if (resp.status === 401 && await refreshCloudSession()) {
+          resp = await fetch(url, { headers: cloudHeaders(cfg, currentUser.accessToken) });
+        }
         if (!resp.ok) {
           saveSession({ syncStatus: 'error' });
           return false;
@@ -530,20 +568,30 @@
       var cfg = window.NetEng.CloudConfig.get();
       var stateObj = window.NetEng.State ? window.NetEng.State.get() : {};
       saveSession({ syncStatus: 'syncing' });
+      var payload = JSON.stringify({
+        user_id: currentUser.userId,
+        display_name: currentUser.displayName,
+        cohort: currentUser.cohort,
+        progress_json: stateObj,
+        updated_at: new Date().toISOString()
+      });
       try {
         var resp = await fetch(cfg.supabaseUrl + '/rest/v1/' + cfg.tableName, {
           method: 'POST',
           headers: Object.assign(cloudHeaders(cfg, currentUser.accessToken), {
             'Prefer': 'resolution=merge-duplicates'
           }),
-          body: JSON.stringify({
-            user_id: currentUser.userId,
-            display_name: currentUser.displayName,
-            cohort: currentUser.cohort,
-            progress_json: stateObj,
-            updated_at: new Date().toISOString()
-          })
+          body: payload
         });
+        if (resp.status === 401 && await refreshCloudSession()) {
+          resp = await fetch(cfg.supabaseUrl + '/rest/v1/' + cfg.tableName, {
+            method: 'POST',
+            headers: Object.assign(cloudHeaders(cfg, currentUser.accessToken), {
+              'Prefer': 'resolution=merge-duplicates'
+            }),
+            body: payload
+          });
+        }
         if (!resp.ok) {
           saveSession({ syncStatus: 'error' });
           return false;

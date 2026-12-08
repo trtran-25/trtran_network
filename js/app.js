@@ -449,7 +449,7 @@
       dotEl.className = 'sync-dot';
       if (user.mode === 'supabase') {
         dotEl.classList.add(user.syncStatus || 'synced');
-        lblEl.textContent = user.syncStatus === 'syncing' ? 'Đang đồng bộ...' : (user.syncStatus === 'error' ? 'Lỗi Cloud' : 'Đã đồng bộ');
+        lblEl.textContent = user.syncStatus === 'syncing' ? 'Đang lưu...' : (user.syncStatus === 'error' ? 'Cần đăng nhập lại' : 'Đã lưu tiến độ');
       } else if (user.mode === 'local') {
         dotEl.classList.add('local');
         lblEl.textContent = user.cohort || 'Đã lưu trên máy';
@@ -472,7 +472,7 @@
   // User Auth & Cloud Sync Modal (Preserved 100%)
   // ============================================================================
   function openAuthModal(defaultTab) {
-    if (defaultTab) viewState.authTab = defaultTab;
+    if (defaultTab && defaultTab !== 'cloud') viewState.authTab = defaultTab;
     else viewState.authTab = Auth.isGuest() ? 'login' : 'profile';
     viewState.authError = '';
     document.getElementById('auth-modal').classList.add('open');
@@ -486,15 +486,16 @@
     var user = Auth.getCurrentUser();
     var isGuest = Auth.isGuest();
     var isCloud = Auth.isCloudConfigured();
-    var cfg = CloudConfig.get();
     var localAccounts = Auth.listLocalAccounts();
+    if (viewState.authTab === 'cloud') {
+      viewState.authTab = isGuest ? 'login' : 'profile';
+    }
 
     var tabButtons = (
       '<div class="auth-tabs">' +
         '<button class="tab-btn' + (viewState.authTab === 'login' ? ' active' : '') + '" data-authtab="login">Đăng nhập</button>' +
         '<button class="tab-btn' + (viewState.authTab === 'register' ? ' active' : '') + '" data-authtab="register">Tạo tài khoản</button>' +
-        '<button class="tab-btn' + (viewState.authTab === 'profile' ? ' active' : '') + '" data-authtab="profile">Hồ sơ &amp; Mã đồng bộ</button>' +
-        '<button class="tab-btn' + (viewState.authTab === 'cloud' ? ' active' : '') + '" data-authtab="cloud">Cloud Web (Supabase)</button>' +
+        '<button class="tab-btn' + (viewState.authTab === 'profile' ? ' active' : '') + '" data-authtab="profile">Hồ sơ &amp; Đồng bộ</button>' +
       '</div>'
     );
 
@@ -524,14 +525,16 @@
 
       body = (
         '<div style="font-size:13.2px;color:var(--text-secondary);margin-bottom:12px;">' +
-          (isCloud ? 'Đang bật chế độ <strong>Cloud Supabase</strong>: nhập Email và Mật khẩu để đồng bộ xuyên thiết bị.' : 'Đang ở chế độ <strong>Tài khoản trên trình duyệt</strong> (lưu tách biệt theo từng user bằng SHA-256 + Salt). Muốn đồng bộ qua Internet khi deploy web, cấu hình ở tab <em>Cloud Web</em>.') +
+          (isCloud
+            ? 'Đăng nhập bằng Email và Mật khẩu để tự động lưu và đồng bộ tiến trình học tập trên mọi thiết bị.'
+            : 'Đăng nhập bằng tài khoản đã tạo trên trình duyệt này để tiếp tục lưu tiến trình học tập.') +
         '</div>' +
         savedListHtml +
         '<form id="auth-login-form">' +
-          '<div class="form-group"><label class="form-label">Email hoặc Mã SV / Tên đăng nhập</label><input id="login-id" class="form-input" required placeholder="vd: 25022035@vnu.edu.vn hoặc trunguet"></div>' +
-          '<div class="form-group"><label class="form-label">Mật khẩu</label><input id="login-pass" class="form-input" type="password" required placeholder="Nhập mật khẩu..."></div>' +
+          '<div class="form-group"><label class="form-label">Email hoặc Tên đăng nhập</label><input id="login-id" class="form-input" required autocomplete="username" placeholder="vd: 25022035@vnu.edu.vn hoặc trunguet"></div>' +
+          '<div class="form-group"><label class="form-label">Mật khẩu</label><input id="login-pass" class="form-input" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..."></div>' +
           '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer;"><input id="login-merge-guest" type="checkbox"> Gộp thêm tiến trình đang học ở chế độ Khách vào tài khoản này</label>' +
-          '<button type="submit" class="btn btn-primary" style="width:100%;">Đăng nhập &amp; Tải tiến trình</button>' +
+          '<button type="submit" id="auth-login-submit" class="btn btn-primary" style="width:100%;">Đăng nhập &amp; Tải tiến trình</button>' +
         '</form>'
       );
     } else if (viewState.authTab === 'register') {
@@ -542,27 +545,34 @@
       body = (
         '<form id="auth-register-form">' +
           '<div class="form-group"><label class="form-label">Tên hiển thị</label><input id="reg-name" class="form-input" required placeholder="vd: Trần Thành Trung"></div>' +
-          '<div class="form-group"><label class="form-label">' + (isCloud ? 'Email (bắt buộc để đồng bộ Supabase Cloud)' : 'Email hoặc Mã SV UET / Username') + '</label><input id="reg-id" class="form-input" required placeholder="vd: 25022035@vnu.edu.vn"></div>' +
+          '<div class="form-group"><label class="form-label">' + (isCloud ? 'Email (dùng để đăng nhập &amp; đồng bộ nhiều thiết bị)' : 'Email hoặc Mã SV UET / Username') + '</label><input id="reg-id" class="form-input" required autocomplete="email" placeholder="vd: 25022035@vnu.edu.vn"></div>' +
           '<div class="form-group"><label class="form-label">Khóa / Ngành học</label><input id="reg-cohort" class="form-input" value="QH-2025 • CN8 (Khoa học máy tính)"></div>' +
           '<div class="form-group"><label class="form-label">Màu Avatar</label><div class="color-swatch-row">' + swatches + '</div></div>' +
-          '<div class="form-group"><label class="form-label">Mật khẩu (' + (isCloud ? 'tối thiểu 6 ký tự' : 'tối thiểu 4 ký tự') + ')</label><input id="reg-pass" class="form-input" type="password" required></div>' +
+          '<div class="form-group"><label class="form-label">Mật khẩu (' + (isCloud ? 'tối thiểu 6 ký tự' : 'tối thiểu 4 ký tự') + ')</label><input id="reg-pass" class="form-input" type="password" required autocomplete="new-password"></div>' +
           '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer;"><input id="reg-merge-guest" type="checkbox" checked> Chuyển toàn bộ bài học &amp; Lab bạn vừa làm ở chế độ Khách sang tài khoản mới này</label>' +
-          '<button type="submit" class="btn btn-primary" style="width:100%;">Tạo tài khoản &amp; Bắt đầu lưu tiến trình</button>' +
+          '<button type="submit" id="auth-register-submit" class="btn btn-primary" style="width:100%;">Tạo tài khoản &amp; Bắt đầu lưu tiến trình</button>' +
         '</form>'
       );
-    } else if (viewState.authTab === 'profile') {
+    } else {
       var syncCode = Auth.exportSyncCode();
+      var modeLabel = user.mode === 'supabase' ? 'Tài khoản trực tuyến' : (user.mode === 'local' ? 'Lưu trên trình duyệt' : 'Chế độ Khách');
+      var syncText = user.mode === 'supabase'
+        ? (user.syncStatus === 'syncing' ? 'Đang đồng bộ...' : (user.syncStatus === 'error' ? 'Đồng bộ lỗi — thử lại' : 'Đã đồng bộ'))
+        : '';
       body = (
-        '<div class="card card-compact" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;">' +
+        '<div class="card card-compact" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
           '<span class="user-avatar-circle" style="width:40px;height:40px;font-size:14px;background:' + escapeHtml(user.avatarColor) + ';">' + escapeHtml(Auth.getInitials(user.displayName)) + '</span>' +
-          '<div style="flex:1;">' +
+          '<div style="flex:1;min-width:160px;">' +
             '<div style="font-weight:700;font-size:15px;">' + escapeHtml(user.displayName) + '</div>' +
-            '<div style="font-size:12.5px;color:var(--text-muted);">ID: <code>' + escapeHtml(user.userId) + '</code> • Chế độ: <strong>' + escapeHtml(user.mode.toUpperCase()) + '</strong></div>' +
+            '<div style="font-size:12.5px;color:var(--text-muted);">' + escapeHtml(user.identifier || modeLabel) + ' • <strong>' + escapeHtml(modeLabel) + '</strong>' + (syncText ? ' • ' + escapeHtml(syncText) : '') + '</div>' +
           '</div>' +
-          (!isGuest ? '<button id="auth-logout-btn" class="btn btn-danger-outline btn-sm">Đăng xuất</button>' : '') +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            (user.mode === 'supabase' ? '<button type="button" id="cloud-sync-now-btn" class="btn btn-secondary btn-sm">Đồng bộ ngay</button>' : '') +
+            (!isGuest ? '<button id="auth-logout-btn" class="btn btn-danger-outline btn-sm">Đăng xuất</button>' : '') +
+          '</div>' +
         '</div>' +
         (!isGuest ? (
-          '<form id="auth-profile-form" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border-color);">' +
+          '<form id="auth-profile-form" style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border-color);">' +
             '<div class="grid-2">' +
               '<div class="form-group"><label class="form-label">Sửa tên hiển thị</label><input id="prof-name" class="form-input" value="' + escapeHtml(user.displayName) + '"></div>' +
               '<div class="form-group"><label class="form-label">Khóa / Định hướng</label><input id="prof-cohort" class="form-input" value="' + escapeHtml(user.cohort) + '"></div>' +
@@ -570,37 +580,20 @@
             '<button type="submit" class="btn btn-secondary btn-sm">Lưu thông tin hồ sơ</button>' +
           '</form>'
         ) : '') +
-        '<div>' +
-          '<h4 style="margin:0 0 6px;">Mã Đồng Bộ Nhanh Giữa Các Thiết Bị (Không cần Server)</h4>' +
-          '<p style="font-size:13px;color:var(--text-secondary);margin:0 0 8px;">Copy chuỗi mã dưới đây sang máy tính / điện thoại khác (hoặc dán từ máy cũ vào) để chuyển nguyên vẹn tài khoản + toàn bộ tiến độ chỉ trong 2 giây:</p>' +
-          '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
-            '<input id="sync-code-out" class="form-input" readonly value="' + escapeHtml(syncCode) + '">' +
-            '<button id="copy-sync-code-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Copy mã</button>' +
+        '<details style="margin-top:8px;">' +
+          '<summary style="cursor:pointer;font-weight:600;font-size:13.5px;color:var(--text-secondary);">Chuyển tiến độ thủ công bằng mã dự phòng</summary>' +
+          '<div style="margin-top:10px;">' +
+            '<p style="font-size:13px;color:var(--text-secondary);margin:0 0 8px;">Copy chuỗi mã dưới đây sang máy tính / điện thoại khác (hoặc dán từ máy cũ vào) để chuyển nguyên vẹn tài khoản + toàn bộ tiến độ:</p>' +
+            '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
+              '<input id="sync-code-out" class="form-input" readonly value="' + escapeHtml(syncCode) + '">' +
+              '<button id="copy-sync-code-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Copy mã</button>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;">' +
+              '<input id="sync-code-in" class="form-input" placeholder="Dán mã UETNE2:... vào đây để khôi phục sang máy này">' +
+              '<button id="import-sync-code-btn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">Nạp mã</button>' +
+            '</div>' +
           '</div>' +
-          '<div style="display:flex;gap:8px;">' +
-            '<input id="sync-code-in" class="form-input" placeholder="Dán mã UETNE2:... vào đây để khôi phục sang máy này">' +
-            '<button id="import-sync-code-btn" class="btn btn-secondary btn-sm" style="white-space:nowrap;">Nạp mã</button>' +
-          '</div>' +
-        '</div>'
-      );
-    } else {
-      body = (
-        '<div style="font-size:13.5px;color:var(--text-secondary);margin-bottom:12px;">' +
-          'Để mỗi người dùng có thể <strong>Đăng ký / Đăng nhập và tự động đồng bộ tiến trình lên Database đám mây</strong> sau khi bạn deploy web lên GitHub Pages / Vercel, hãy tạo 1 project miễn phí tại <a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a> và dán 2 khóa công khai (<code>URL</code> + <code>anon key</code>) vào đây (hoặc điền thẳng vào file <code>js/cloud-config.js</code> trước khi push GitHub).' +
-        '</div>' +
-        '<form id="cloud-cfg-form">' +
-          '<div class="form-group"><label class="form-label">Supabase Project URL</label><input id="cfg-sb-url" class="form-input" value="' + escapeHtml(cfg.supabaseUrl) + '" placeholder="https://xxxxxxxxxxxx.supabase.co"></div>' +
-          '<div class="form-group"><label class="form-label">Supabase Anon Public Key</label><input id="cfg-sb-key" class="form-input" value="' + escapeHtml(cfg.supabaseAnonKey) + '" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
-            '<button type="submit" class="btn btn-primary btn-sm">Lưu cấu hình Cloud</button>' +
-            (user.mode === 'supabase' ? '<button type="button" id="cloud-sync-now-btn" class="btn btn-secondary btn-sm">Đồng bộ ngay</button>' : '') +
-            '<button type="button" id="cloud-clear-btn" class="btn btn-secondary btn-sm">Xóa cấu hình Cloud</button>' +
-          '</div>' +
-        '</form>' +
-        '<div>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:13px;">SQL tạo bảng + Row-Level Security (chạy 1 lần trong Supabase SQL Editor):</strong><button id="copy-sql-btn" class="btn btn-secondary btn-sm">Copy SQL</button></div>' +
-          '<pre style="background:var(--terminal-bg);color:var(--terminal-text);padding:12px;border-radius:8px;font-size:11.8px;overflow-x:auto;margin:0;border:1px solid var(--terminal-border);"><code>' + escapeHtml(CloudConfig.SUPABASE_SETUP_SQL) + '</code></pre>' +
-        '</div>'
+        '</details>'
       );
     }
 
@@ -635,6 +628,12 @@
       loginForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         viewState.authError = '';
+        var submitBtn = container.querySelector('#auth-login-submit');
+        var origText = submitBtn ? submitBtn.textContent : '';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Đang đăng nhập...';
+        }
         try {
           await Auth.login({
             identifier: container.querySelector('#login-id').value,
@@ -645,6 +644,10 @@
           showToast('Đăng nhập thành công! Chào ' + Auth.getCurrentUser().displayName);
           route();
         } catch (err) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+          }
           viewState.authError = err.message || 'Đăng nhập thất bại.';
           renderAuthModalBody();
         }
@@ -656,6 +659,12 @@
       regForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         viewState.authError = '';
+        var submitBtn = container.querySelector('#auth-register-submit');
+        var origText = submitBtn ? submitBtn.textContent : '';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Đang tạo tài khoản...';
+        }
         try {
           await Auth.register({
             displayName: container.querySelector('#reg-name').value,
@@ -669,6 +678,10 @@
           showToast('Tạo tài khoản thành công! Tiến trình của bạn đã được lưu riêng.');
           route();
         } catch (err) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+          }
           viewState.authError = err.message || 'Đăng ký thất bại.';
           renderAuthModalBody();
         }
@@ -714,50 +727,22 @@
           var code = container.querySelector('#sync-code-in').value;
           Auth.importSyncCode(code);
           document.getElementById('auth-modal').classList.remove('open');
-          showToast('Đã khôi phục tài khoản & tiến độ từ mã đồng bộ!');
+          showToast('Đã khôi phục tài khoản & tiến độ từ mã dự phòng!');
           route();
         } catch (err) {
-          viewState.authError = err.message || 'Mã đồng bộ không hợp lệ.';
+          viewState.authError = err.message || 'Mã dự phòng không hợp lệ.';
           renderAuthModalBody();
         }
-      });
-    }
-
-    var cloudForm = container.querySelector('#cloud-cfg-form');
-    if (cloudForm) {
-      cloudForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        CloudConfig.saveOverride(
-          container.querySelector('#cfg-sb-url').value,
-          container.querySelector('#cfg-sb-key').value
-        );
-        showToast(CloudConfig.isConfigured() ? 'Đã kích hoạt kết nối Cloud Supabase!' : 'Đã lưu (URL/Key chưa đầy đủ).');
-        renderAuthModalBody();
-      });
-    }
-
-    var cloudClearBtn = container.querySelector('#cloud-clear-btn');
-    if (cloudClearBtn) {
-      cloudClearBtn.addEventListener('click', function () {
-        CloudConfig.saveOverride('', '');
-        showToast('Đã xóa cấu hình Supabase tùy chỉnh.');
-        renderAuthModalBody();
       });
     }
 
     var cloudSyncNowBtn = container.querySelector('#cloud-sync-now-btn');
     if (cloudSyncNowBtn) {
       cloudSyncNowBtn.addEventListener('click', async function () {
+        cloudSyncNowBtn.disabled = true;
         var ok = await Auth.syncNow();
-        showToast(ok ? 'Đã đồng bộ lên Cloud thành công!' : 'Đồng bộ Cloud thất bại — kiểm tra mạng hoặc bảng SQL.');
+        showToast(ok ? 'Đã đồng bộ tiến độ thành công!' : 'Đồng bộ thất bại — kiểm tra kết nối mạng hoặc đăng nhập lại.');
         renderAuthModalBody();
-      });
-    }
-
-    var copySqlBtn = container.querySelector('#copy-sql-btn');
-    if (copySqlBtn) {
-      copySqlBtn.addEventListener('click', function () {
-        copyText(CloudConfig.SUPABASE_SETUP_SQL, copySqlBtn);
       });
     }
   }
@@ -1643,7 +1628,7 @@
   }
 
   // ============================================================================
-  // View 7: Deploy GitHub Pages & Cloud Supabase Auth Sync
+  // View 7: Deploy Static Web (GitHub Pages / Vercel)
   // ============================================================================
   function renderDeployPage(main) {
     var gitCmds = [
@@ -1654,37 +1639,22 @@
 
     main.innerHTML = (
       '<div class="doc-container">' +
-        '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">Deploy Web (GitHub Pages / Vercel) &amp; Đồng Bộ User Cloud</h1></div>' +
+        '<div class="section-header" style="margin-top:0;"><h1 class="doc-title" style="margin:0;">Deploy Web (GitHub Pages / Vercel)</h1></div>' +
         '<div class="beginner-bridge" style="margin-top:0;">' +
-          '<strong>Kiến trúc Static + BaaS sẵn sàng 100%:</strong> App hoạt động ngay trên trình duyệt với <code>.nojekyll</code>, GitHub Actions, <code>vercel.json</code>, và đã tích hợp sẵn hệ thống <strong>Đăng ký / Đăng nhập User</strong> hỗ trợ cả lưu tách biệt từng User trên trình duyệt lẫn đồng bộ đa thiết bị lên <strong>Supabase Cloud (Miễn phí)</strong>.' +
+          '<strong>Kiến trúc Static Web sẵn sàng 100%:</strong> App hoạt động ngay trên trình duyệt với <code>.nojekyll</code>, GitHub Actions, <code>vercel.json</code> và hệ thống tài khoản tự động lưu tiến trình.' +
         '</div>' +
 
         '<div class="card" style="margin-bottom:18px;">' +
-          '<h3 style="margin-top:0;font-size:17px;">Bước 1: Bật Lưu Tiến Trình User Trên Cloud (Supabase Free — 2 phút)</h3>' +
-          '<ol style="color:var(--text-secondary);">' +
-            '<li>Đăng ký tài khoản miễn phí tại <a href="https://supabase.com" target="_blank" rel="noopener noreferrer">supabase.com</a> → <strong>New Project</strong>.</li>' +
-            '<li>Vào mục <strong>SQL Editor</strong> ở thanh trái Supabase → dán đoạn SQL tạo bảng <code>user_progress</code> kèm bảo mật Row-Level Security (mỗi user chỉ đọc/ghi đúng dữ liệu của mình) và bấm <strong>Run</strong>:</li>' +
-          '</ol>' +
-          renderCLIBlock([{ cmd: CloudConfig.SUPABASE_SETUP_SQL, desc: 'Chạy 1 lần trong Supabase SQL Editor' }], 'SQL Tạo Bảng Lưu Tiến Trình User') +
-          '<p style="font-size:13.8px;color:var(--text-secondary);margin:10px 0 12px;">3. Vào <strong>Project Settings → API</strong> copy <code>Project URL</code> và <code>anon public key</code> dán vào file <code>js/cloud-config.js</code> (hoặc bấm nút dưới đây để nhập trực tiếp trong App).</p>' +
-          '<button id="deploy-open-cloud-btn" class="btn btn-primary btn-sm">Mở Cấu Hình Kết Nối Cloud Ngay</button>' +
-        '</div>' +
-
-        '<div class="card" style="margin-bottom:18px;">' +
-          '<h3 style="margin-top:0;font-size:17px;">Bước 2: Đẩy lên GitHub &amp; Bật GitHub Pages / Vercel</h3>' +
+          '<h3 style="margin-top:0;font-size:17px;">Đẩy lên GitHub &amp; Bật GitHub Pages / Vercel</h3>' +
           renderCLIBlock(gitCmds, 'Push GitHub Repo') +
           '<div class="grid-2" style="margin-top:14px;">' +
-            '<div class="card card-compact"><span class="badge">GitHub Pages</span><p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 0;">Vào <strong>Settings → Pages → Source: GitHub Actions</strong> (hoặc branch <code>main</code>). Link web <code>https://&lt;user&gt;.github.io/uet-neteng-roadmap/</code> sẵn sàng sau 30 giây.</p></div>' +
+            '<div class="card card-compact"><span class="badge">GitHub Pages</span><p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 0;">Vào <strong>Settings → Pages → Source: GitHub Actions</strong> (hoặc branch <code>main</code>). Link web sẵn sàng sau 30 giây.</p></div>' +
             '<div class="card card-compact"><span class="badge">Vercel / Netlify</span><p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 0;">Import repository từ GitHub và nhấn <strong>Deploy</strong> (không cần Build Command, giữ nguyên thư mục gốc).</p></div>' +
           '</div>' +
         '</div>' +
       '</div>'
     );
     bindCopyButtons(main);
-    var cloudBtn = main.querySelector('#deploy-open-cloud-btn');
-    if (cloudBtn) {
-      cloudBtn.addEventListener('click', function () { openAuthModal('cloud'); });
-    }
   }
 
   // ============================================================================
