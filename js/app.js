@@ -569,7 +569,7 @@
     if (viewState.authTab === 'login') {
       body = (
         '<form id="auth-login-form">' +
-          '<div class="form-group"><label class="form-label">Email</label><input id="login-id" class="form-input" type="email" required autocomplete="username" placeholder="vd: 25022035@vnu.edu.vn"></div>' +
+          '<div class="form-group"><label class="form-label">Email</label><input id="login-id" class="form-input" type="email" required autocomplete="username" placeholder="vd: ban@example.com"></div>' +
           '<div class="form-group"><label class="form-label">Mật khẩu</label><input id="login-pass" class="form-input" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..."></div>' +
           '<button type="submit" id="auth-login-submit" class="btn btn-primary" style="width:100%;">Đăng nhập</button>' +
         '</form>'
@@ -577,8 +577,8 @@
     } else {
       body = (
         '<form id="auth-register-form">' +
-          '<div class="form-group"><label class="form-label">Tên</label><input id="reg-name" class="form-input" required autocomplete="name" placeholder="vd: Trần Thành Trung"></div>' +
-          '<div class="form-group"><label class="form-label">Email</label><input id="reg-id" class="form-input" type="email" required autocomplete="email" placeholder="vd: 25022035@vnu.edu.vn"></div>' +
+          '<div class="form-group"><label class="form-label">Tên</label><input id="reg-name" class="form-input" required autocomplete="name" placeholder="vd: Nguyễn Văn A"></div>' +
+          '<div class="form-group"><label class="form-label">Email</label><input id="reg-id" class="form-input" type="email" required autocomplete="email" placeholder="vd: ban@example.com"></div>' +
           '<div class="form-group"><label class="form-label">Mật khẩu</label><input id="reg-pass" class="form-input" type="password" minlength="6" required autocomplete="new-password" placeholder="Tối thiểu 6 ký tự"></div>' +
           '<button type="submit" id="auth-register-submit" class="btn btn-primary" style="width:100%;">Tạo tài khoản</button>' +
         '</form>'
@@ -1859,8 +1859,8 @@
   // ============================================================================
   function renderDeployPage(main) {
     var gitCmds = [
-      { cmd: 'cd "d:\\DELL\\Documents\\Random projects\\uet-neteng-roadmap"', desc: 'Mở Terminal tại thư mục dự án' },
-      { cmd: 'git remote add origin https://github.com/<TEN_GITHUB_CUA_BAN>/uet-neteng-roadmap.git', desc: 'Liên kết với Repository trống trên GitHub' },
+      { cmd: 'cd trtran_network', desc: 'Mở Terminal tại thư mục dự án' },
+      { cmd: 'git remote add origin https://github.com/<TEN_GITHUB_CUA_BAN>/trtran_network.git', desc: 'Liên kết với Repository trống trên GitHub' },
       { cmd: 'git push -u origin main', desc: 'Đẩy toàn bộ mã nguồn App lên GitHub!' }
     ];
 

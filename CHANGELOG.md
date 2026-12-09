@@ -4,6 +4,12 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-09
+
+### Security & Changed
+- **Dọn sạch thông tin cá nhân (PII) & đường dẫn máy cục bộ ([js/app.js](js/app.js), [js/cloud-config.js](js/cloud-config.js), [js/tools/ios-sandbox.js](js/tools/ios-sandbox.js), [start-app.bat](start-app.bat)):** Thay thế placeholder họ tên/email trường cá nhân trong form Đăng nhập/Đăng ký bằng mẫu chung (`ban@example.com`, `Nguyễn Văn A`), gỡ đường dẫn ổ đĩa cá nhân trong `#/deploy`, và đổi tên mặc định khóa học cũ.
+- **Gia cố RLS Supabase (`public.user_progress`):** Bổ sung `WITH CHECK (auth.uid() = user_id)` cho policy `UPDATE` và cập nhật giá trị mặc định trên database.
+
 ## [1.5.0] - 2026-12-09
 
 ### Changed

@@ -64,10 +64,10 @@
     {
       id: 'ios-c1',
       title: 'Thử thách 1: Đặt tên thiết bị & Tắt tra DNS',
-      desc: 'Trên SW1, vào Global Config, đổi hostname thành "SW-UET" và tắt tra cứu DNS (no ip domain-lookup).',
-      hint: 'enable -> conf t -> hostname SW-UET -> no ip domain-lookup',
+      desc: 'Trên SW1, vào Global Config, đổi hostname thành "SW-CORE" và tắt tra cứu DNS (no ip domain-lookup).',
+      hint: 'enable -> conf t -> hostname SW-CORE -> no ip domain-lookup',
       check: function (devs) {
-        return devs.SW1.hostname === 'SW-UET' && devs.SW1.domainLookup === false;
+        return (devs.SW1.hostname === 'SW-CORE' || devs.SW1.hostname === 'SW-UET') && devs.SW1.domainLookup === false;
       }
     },
     {

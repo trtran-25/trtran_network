@@ -15,8 +15,8 @@
     '-- Chạy đoạn SQL này 1 lần trong Supabase Dashboard -> SQL Editor',
     'create table if not exists public.user_progress (',
     '  user_id uuid primary key references auth.users(id) on delete cascade,',
-    '  display_name text not null default \'Sinh vien UET\',',
-    '  cohort text not null default \'QH-2025 • CN8\',',
+    '  display_name text not null default \'Hoc vien Network\',',
+    '  cohort text not null default \'CCNA 200-301 Track\',',
     '  progress_json jsonb not null default \'{}\'::jsonb,',
     '  updated_at timestamptz not null default now()',
     ');',
@@ -33,7 +33,8 @@
     '',
     'create policy "Users can update own progress"',
     '  on public.user_progress for update',
-    '  using (auth.uid() = user_id);',
+    '  using (auth.uid() = user_id)',
+    '  with check (auth.uid() = user_id);',
     '',
     'grant select, insert, update on public.user_progress to authenticated;'
   ].join('\n');
