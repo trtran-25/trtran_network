@@ -28,7 +28,7 @@
   - **Cisco IOS CLI Simulator:** Luyện gõ lệnh chuyển mode (`>`, `#`, `(config)#`), cấu hình interface, VLAN, routing ngay trên trình duyệt.
   - **Bảng tra cứu lệnh & Từ điển A–Z:** Lọc nhanh câu lệnh Cisco IOS / Linux và thuật ngữ mạng cốt lõi.
 - **Thư viện giáo trình (`#/sources`):** Tổng hợp link đọc miễn phí từ UC Berkeley, Stanford, MIT, UMass, UCLouvain và đặc tả IETF RFC / IEEE 802.
-- **Tối ưu đa thiết bị & Font SF Pro:** Hỗ trợ Light / Dark mode, dùng hệ font **SF Pro Display / SF Pro Text** (fallback **Inter** & **JetBrains Mono**), thanh điều hướng đáy iOS (`mobile-bottom-nav`), bảng trượt ngang và form chống tự zoom trên iPhone Safari.
+- **Tối ưu đa thiết bị & Giao diện NOC Workbench:** Hỗ trợ **NOC Obsidian Dark** (mặc định) & **Architectural RFC Blueprint Light**, đồng bộ toàn bộ UI bằng font **SF Pro Display** (giữ monospace cho CLI/code, fallback **Inter** & **JetBrains Mono**), thanh điều hướng đáy iOS (`mobile-bottom-nav`), bảng trượt ngang và form chống tự zoom trên iPhone Safari.
 - **Gemini AI (Context-Aware + Vision + Auth):** Cửa sổ chatbot Gemini nổi tích hợp trực tiếp trên mọi trang, tự động đọc ngữ cảnh bài học, Lab Packet Tracer, video CCNA, Subnet Calculator và IOS CLI Sandbox hiện tại; hỗ trợ **đọc & phân tích hình ảnh** (`Ctrl+V` / tải ảnh / kéo-thả). Yêu cầu **đăng nhập tài khoản Supabase Auth** (chặn khách chưa đăng nhập), khóa `Origin` + rate-limit qua Cloudflare KV và phân tầng ưu tiên model cho tài khoản chủ sở hữu qua Cloudflare Pages Function (`/api/chat`).
 - **Lưu tiến trình theo tài khoản:** Hỗ trợ chế độ Khách trên máy hoặc đăng ký / đăng nhập tài khoản qua **Supabase Auth** kèm đồng bộ tiến độ (`public.user_progress` với Row-Level Security).
 
@@ -55,7 +55,7 @@
 │   └── workflows/
 │       └── ci.yml                    # CI tự động kiểm tra JS, CSS, assets & DOM IDs
 ├── css/
-│   └── styles.css                    # Design system (Light/Dark, SF Pro Display/Text, CCNA & mobile UI)
+│   └── styles.css                    # Design system NOC Obsidian Dark / Blueprint Light, SF Pro Display & mobile UI
 ├── functions/
 │   └── api/
 │       └── chat.js                   # Cloudflare Pages Function gọi Gemini (JWT Auth, Origin lock, KV quota & VIP tier)

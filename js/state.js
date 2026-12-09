@@ -6,7 +6,7 @@
 
   function cloneDefault() {
     return {
-      theme: 'light',
+      theme: 'dark',
       updatedAt: new Date().toISOString(),
       lastVisitedHash: '#/dashboard',
       lastActiveItem: null,
@@ -80,7 +80,14 @@
       } catch (e) {
         state = cloneDefault();
       }
-      document.documentElement.setAttribute('data-theme', state.theme || 'light');
+      try {
+        if (!localStorage.getItem('uet_neteng_ui_v2_noc')) {
+          localStorage.setItem('uet_neteng_ui_v2_noc', '1');
+          state.theme = 'dark';
+          localStorage.setItem(getStorageKey(activeUserId), JSON.stringify(state));
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', state.theme || 'dark');
       notify();
       return state;
     },

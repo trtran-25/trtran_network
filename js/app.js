@@ -28,6 +28,8 @@
     activeLabId: '',
     expandedHomeModules: { 'phase-1': true },
     expandedSidebarModules: { 'phase-1': true },
+    activeHomeModule: '',
+    showAllHomeModules: false,
     quizSelection: {},
     authTab: 'login',
     authError: '',
@@ -35,12 +37,19 @@
   };
 
   var ICONS = {
-    panel: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>',
-    search: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-    sun: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
-    moon: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-    save: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
-    ext: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
+    panel: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>',
+    search: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    sun: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
+    moon: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    save: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+    ext: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+    book: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    lab: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+    check: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    award: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+    sliders: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+    terminal: '<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+    chevron: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'
   };
 
   function escapeHtml(str) {
@@ -162,7 +171,7 @@
         var isCur = (it.id === activeId && it.kind === activeType);
         return (
           '<a href="' + it.hash + '" class="syllabus-item' + (isCur ? ' active' : '') + (it.done ? ' done' : '') + '">' +
-            '<span class="syllabus-check">' + (it.done ? '✓' : (it.kind === 'lab' ? '🛠' : '📖')) + '</span>' +
+            '<span class="syllabus-check">' + (it.done ? ICONS.check : (it.kind === 'lab' ? ICONS.lab : ICONS.book)) + '</span>' +
             '<div style="min-width:0;flex:1;">' +
               '<div>' + escapeHtml(it.title) + '</div>' +
               '<div class="syllabus-item-meta">' + escapeHtml(it.kindLabel) + ' • ~' + it.minutes + ' phút</div>' +
@@ -367,8 +376,19 @@
 
     return (
       '<div class="packet-header-card">' +
-        '<div style="font-weight:700;font-size:15px;">' + escapeHtml(ph.title) + '</div>' +
-        (ph.subtitle ? '<div style="font-size:13px;color:var(--text-muted);margin-top:3px;">' + escapeHtml(ph.subtitle) + '</div>' : '') +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+          '<div>' +
+            '<div style="font-weight:700;font-size:15px;">' + escapeHtml(ph.title) + '</div>' +
+            (ph.subtitle ? '<div style="font-size:13px;color:var(--text-muted);margin-top:3px;">' + escapeHtml(ph.subtitle) + '</div>' : '') +
+          '</div>' +
+          '<span class="badge badge-blue">RFC FRAME SPEC</span>' +
+        '</div>' +
+        '<div class="rfc-bit-ruler" aria-hidden="true">' +
+          '<span>00 · · · · 07</span>' +
+          '<span>08 · · · · 15</span>' +
+          '<span>16 · · · · 23</span>' +
+          '<span>24 · · · · 31 BITS</span>' +
+        '</div>' +
         '<div class="packet-fields-strip">' + fieldsHtml + '</div>' +
       '</div>'
     );
@@ -405,7 +425,7 @@
     return (
       '<div class="cli-block">' +
         '<div class="cli-block-header">' +
-          '<span style="font-weight:600;color:#e5e7eb;">' + escapeHtml(label || 'Cisco IOS CLI') + '</span>' +
+          '<span class="cli-title-wrap"><span class="cli-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="cli-header-label">' + escapeHtml(label || 'Cisco IOS CLI') + '</span></span>' +
           '<button class="cli-copy-btn" data-copy="' + escapeHtml(rawToCopy) + '">Sao chép</button>' +
         '</div>' +
         '<div class="cli-lines">' + linesHtml + '</div>' +
@@ -437,7 +457,7 @@
     }
     var themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', st.theme === 'dark' ? '#0f131a' : '#ffffff');
+      themeMeta.setAttribute('content', st.theme === 'dark' ? '#060913' : '#eef2f8');
     }
     var backupBtn = document.getElementById('backup-open-btn');
     if (backupBtn) {
@@ -640,7 +660,7 @@
   }
 
   // ============================================================================
-  // View 1: Coursera Course Home (#/dashboard)
+  // View 1: NOC Packet Engineering Command Deck (#/dashboard)
   // ============================================================================
   function renderDashboard(main) {
     var st = State.get();
@@ -653,62 +673,142 @@
     var resumeHref = st.lastActiveItem
       ? (st.lastActiveItem.type === 'lab' ? '#/lab/' + st.lastActiveItem.id : '#/lesson/' + st.lastActiveItem.id)
       : nextItem.hash;
-    var resumeLabel = st.lastActiveItem ? ('Học tiếp: ' + st.lastActiveItem.title) : ('Bắt đầu ngay: ' + nextItem.title);
+    var resumeLabel = st.lastActiveItem ? st.lastActiveItem.title : nextItem.title;
+    var resumeActionText = st.lastActiveItem ? 'Học tiếp ngay →' : 'Bắt đầu ngay →';
 
-    var guestPromptHtml = isGuest ? (
-      '<div class="guest-banner">' +
-        '<div>' +
-          '<strong style="font-size:14px;">Chế độ Khách:</strong>' +
-          '<span style="font-size:13.5px;color:var(--text-secondary);margin-left:6px;">Tạo tài khoản miễn phí để lưu riêng tiến trình và đồng bộ Web Cloud khi cần.</span>' +
-        '</div>' +
-        '<button id="dash-open-register" class="btn btn-secondary btn-sm">Tạo tài khoản / Đăng nhập</button>' +
-      '</div>'
-    ) : '';
+    if (!viewState.activeHomeModule) {
+      viewState.activeHomeModule = (nextItem && nextItem.phaseId) ? nextItem.phaseId : 'phase-1';
+    }
 
-    var modulesHtml = COURSE_MODULES.map(function (mod, mIdx) {
+    var osiMeta = [
+      { osi: 'L1–L2', short: 'HOST / PHY', sub: 'Cáp & Frame' },
+      { osi: 'L2', short: 'SW-CORE', sub: 'VLAN & STP' },
+      { osi: 'L3', short: 'RTR-EDGE', sub: 'IP & OSPF' },
+      { osi: 'L4–L7', short: 'SEC-WAN', sub: 'ACL & NAT' }
+    ];
+
+    var moduleData = COURSE_MODULES.map(function (mod, mIdx) {
       var ph = Phases.find(function (p) { return p.id === mod.phaseId; });
-      if (!ph) return '';
+      if (!ph) return null;
       var items = mod.ids.map(resolveSyllabusItem).filter(Boolean);
       var doneCount = items.filter(function (it) { return it.done; }).length;
       var totalMins = items.reduce(function (acc, it) { return acc + (it.minutes || 20); }, 0);
       var pct = items.length > 0 ? Math.round((doneCount / items.length) * 100) : 0;
-      var isOpen = Boolean(viewState.expandedHomeModules[mod.phaseId]);
+      return {
+        mod: mod,
+        mIdx: mIdx,
+        phase: ph,
+        items: items,
+        doneCount: doneCount,
+        totalMins: totalMins,
+        pct: pct,
+        meta: osiMeta[mIdx] || { osi: 'NET', short: 'MOD', sub: '' }
+      };
+    }).filter(Boolean);
 
-      var rowsHtml = items.map(function (it) {
+    var nodeXs = [48, 156, 264, 372];
+    var nocLinksSvg = [0, 1, 2].map(function (i) {
+      var x1 = nodeXs[i] + 22;
+      var x2 = nodeXs[i + 1] - 22;
+      var isLit = moduleData[i] && moduleData[i].doneCount > 0;
+      return (
+        '<line class="noc-link' + (isLit ? ' lit' : '') + '" x1="' + x1 + '" y1="54" x2="' + x2 + '" y2="54" />' +
+        '<circle class="noc-packet-pulse' + (i === 1 ? ' delay-1' : (i === 2 ? ' delay-2' : '')) + '" r="3.4" cy="54">' +
+          '<animate attributeName="cx" from="' + x1 + '" to="' + x2 + '" dur="' + (2.1 + i * 0.25) + 's" repeatCount="indefinite" />' +
+        '</circle>'
+      );
+    }).join('');
+
+    var nocNodesSvg = moduleData.map(function (md, idx) {
+      var x = nodeXs[idx];
+      var isSel = !viewState.showAllHomeModules && viewState.activeHomeModule === md.mod.phaseId;
+      var isComplete = md.doneCount === md.items.length && md.items.length > 0;
+      var statusCls = isComplete ? ' is-done' : (isSel ? ' is-active' : '');
+      return (
+        '<g class="noc-node' + statusCls + '" data-jump-mod="' + md.mod.phaseId + '" role="button" tabindex="0" aria-label="Xem Module ' + (idx + 1) + ': ' + escapeHtml(md.phase.title) + '">' +
+          '<circle class="noc-node-halo" cx="' + x + '" cy="54" r="26" />' +
+          '<circle class="noc-node-ring" cx="' + x + '" cy="54" r="20" />' +
+          '<text x="' + x + '" y="58" text-anchor="middle" class="noc-node-code">' + escapeHtml(md.meta.osi) + '</text>' +
+          '<text x="' + x + '" y="94" text-anchor="middle" class="noc-node-name">' + escapeHtml(md.meta.short) + '</text>' +
+          '<text x="' + x + '" y="110" text-anchor="middle" class="noc-node-stat">' + md.doneCount + '/' + md.items.length + ' (' + md.pct + '%)</text>' +
+        '</g>'
+      );
+    }).join('');
+
+    var phaseCardsHtml = moduleData.map(function (md) {
+      var isActive = !viewState.showAllHomeModules && viewState.activeHomeModule === md.mod.phaseId;
+      return (
+        '<button type="button" class="phase-card' + (isActive ? ' active' : '') + '" data-select-mod="' + md.mod.phaseId + '">' +
+          '<div class="phase-card-top">' +
+            '<span class="phase-code">MOD 0' + (md.mIdx + 1) + '</span>' +
+            '<span class="phase-osi-pill">' + escapeHtml(md.meta.osi) + '</span>' +
+          '</div>' +
+          '<div class="phase-card-title">' + escapeHtml(md.phase.title.replace(/^Module \d+:\s*/i, '')) + '</div>' +
+          '<div class="module-mini-bar" aria-hidden="true"><span class="module-mini-fill" style="width:' + md.pct + '%;"></span></div>' +
+          '<div class="phase-card-foot">' +
+            '<span>' + md.doneCount + '/' + md.items.length + ' mục</span>' +
+            '<span>' + md.pct + '% • ~' + (Math.round(md.totalMins / 60 * 10) / 10) + 'h</span>' +
+          '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    var visibleModules = viewState.showAllHomeModules
+      ? moduleData
+      : moduleData.filter(function (md) { return md.mod.phaseId === viewState.activeHomeModule; });
+    if (visibleModules.length === 0 && moduleData.length > 0) visibleModules = [moduleData[0]];
+
+    var circuitModulesHtml = visibleModules.map(function (md) {
+      var unitsHtml = md.items.map(function (it, uIdx) {
+        var unitNum = String(uIdx + 1).padStart(2, '0');
+        var isNextTarget = nextItem && nextItem.id === it.id;
         return (
-          '<a href="' + it.hash + '" class="home-syllabus-row">' +
-            '<span class="syllabus-check" style="' + (it.done ? 'background:var(--success);border-color:var(--success);color:#fff;' : '') + '">' + (it.done ? '✓' : (it.kind === 'lab' ? '🛠' : '📖')) + '</span>' +
-            '<span class="home-row-kind' + (it.kind === 'lab' ? ' lab' : '') + '">' + escapeHtml(it.kindLabel) + '</span>' +
-            '<div style="flex:1;min-width:0;">' +
-              '<div style="font-weight:600;font-size:14.2px;color:var(--text-primary);">' + escapeHtml(it.title) + '</div>' +
-              '<div style="font-size:12.6px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(it.subtitle) + '</div>' +
+          '<a href="' + it.hash + '" class="circuit-item-card' + (it.done ? ' done' : '') + (isNextTarget ? ' is-next' : '') + '">' +
+            '<div class="circuit-item-top">' +
+              '<span class="circuit-unit-idx">#' + unitNum + '</span>' +
+              '<span class="home-row-kind' + (it.kind === 'lab' ? ' lab' : '') + '">' + escapeHtml(it.kindLabel) + '</span>' +
+              '<span class="circuit-mins">~' + it.minutes + 'p</span>' +
+              '<span class="syllabus-check' + (it.done ? ' is-done' : '') + '">' + (it.done ? ICONS.check : (it.kind === 'lab' ? ICONS.lab : ICONS.book)) + '</span>' +
             '</div>' +
-            '<span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">~' + it.minutes + ' phút</span>' +
+            '<div class="circuit-item-title">' + escapeHtml(it.title) + '</div>' +
+            '<div class="circuit-item-sub">' + escapeHtml(it.subtitle) + '</div>' +
           '</a>'
         );
       }).join('');
 
       return (
-        '<div class="module-accordion' + (isOpen ? ' open' : '') + '">' +
-          '<button type="button" class="module-acc-header" data-hmod="' + mod.phaseId + '">' +
-            '<div style="flex:1;">' +
-              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-                '<span class="badge badge-blue">Module ' + (mIdx + 1) + '</span>' +
-                '<span style="font-size:12.2px;color:var(--text-muted);">' + doneCount + '/' + items.length + ' mục (' + pct + '%) • ~' + Math.round(totalMins / 60 * 10) / 10 + ' giờ</span>' +
-              '</div>' +
-              '<h3 style="margin:0 0 4px;font-size:17px;">' + escapeHtml(ph.title.replace(/^Module \d+:\s*/i, '')) + '</h3>' +
-              '<p style="margin:0;font-size:13.6px;color:var(--text-secondary);">' + escapeHtml(ph.description) + '</p>' +
+        '<div class="circuit-module-panel">' +
+          '<div class="circuit-panel-head">' +
+            '<div>' +
+              '<div class="circuit-panel-kicker">MODULE 0' + (md.mIdx + 1) + ' • ' + escapeHtml(md.meta.osi) + ' • ' + md.doneCount + '/' + md.items.length + ' HOÀN THÀNH</div>' +
+              '<h3>' + escapeHtml(md.phase.title.replace(/^Module \d+:\s*/i, '')) + '</h3>' +
+              '<p>' + escapeHtml(md.phase.description) + '</p>' +
             '</div>' +
-            '<span style="font-size:14px;color:var(--text-muted);padding-top:4px;">' + (isOpen ? 'Thu gọn ▴' : 'Xem chi tiết ▾') + '</span>' +
-          '</button>' +
-          '<div class="module-acc-body">' + rowsHtml + '</div>' +
+            '<div class="circuit-panel-pct">' + md.pct + '%</div>' +
+          '</div>' +
+          '<div class="circuit-grid">' + unitsHtml + '</div>' +
         '</div>'
       );
     }).join('');
 
-    main.innerHTML = (
-      '<section class="coursera-hero">' +
+    var guestPromptHtml = isGuest ? (
+      '<div class="guest-banner">' +
         '<div>' +
+          '<strong style="font-size:14px;">Chế độ Khách:</strong>' +
+          '<span style="font-size:13.5px;color:var(--text-secondary);margin-left:6px;">Đăng nhập hoặc tạo tài khoản miễn phí để mở khóa Gia sư Gemini AI &amp; đồng bộ tiến trình Cloud.</span>' +
+        '</div>' +
+        '<button id="dash-open-register" class="btn btn-secondary btn-sm">Tạo tài khoản / Đăng nhập</button>' +
+      '</div>'
+    ) : '';
+
+    var ccnaTotal = (CcnaData && CcnaData.lessons) ? CcnaData.lessons.length : 13;
+
+    main.innerHTML = (
+      '<section class="noc-hero">' +
+        '<div class="noc-hero-copy">' +
+          '<div class="noc-eyebrow"><span class="led-dot" aria-hidden="true"></span>NOC WORKBENCH // RFC &amp; CISCO IOS LAB ENVIRONMENT</div>' +
+          '<h1>Từ Gói Tin Đầu Tiên Đến Kỹ Sư Mạng Thực Chiến</h1>' +
+          '<p>' + (isGuest ? 'Môi trường học Network Engineer trực quan chuẩn Đại học Mỹ kèm mô phỏng đường đi gói tin, 13 Lab Cisco Packet Tracer &amp; Terminal IOS.' : 'Chào mừng trở lại, <strong>' + escapeHtml(user.displayName) + '</strong>. Hệ thống Lab, mô phỏng gói tin và lộ trình CCNA 200-301 đã sẵn sàng.') + '</p>' +
           '<div class="uni-strip">' +
             '<span class="uni-pill">UC Berkeley CS168</span>' +
             '<span class="uni-pill">Stanford CS144</span>' +
@@ -716,51 +816,120 @@
             '<span class="uni-pill">UMass Kurose-Ross</span>' +
             '<span class="uni-pill">Cisco CCNA 200-301</span>' +
           '</div>' +
-          '<h1>Khóa học Network Engineer Từ Con Số 0 đến Thực Chiến</h1>' +
-          '<p>' + (isGuest ? 'Chào bạn mới! Toàn bộ kiến thức viết lại thật dễ hiểu kèm mô phỏng từng bước, trích dẫn giáo trình Đại học Mỹ & 13 bài Lab Cisco Packet Tracer.' : 'Chào mừng trở lại, ' + escapeHtml(user.displayName) + '. Hãy tiếp tục hành trình chinh phục Network Engineer & chứng chỉ CCNA!') + '</p>' +
-          '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-            '<a href="' + escapeHtml(resumeHref) + '" class="btn btn-primary">' + escapeHtml(resumeLabel) + ' →</a>' +
-            '<a href="#/lab/lab-00" class="btn btn-secondary">Cài đặt Packet Tracer (Lab 0)</a>' +
+          '<div class="mission-launch-card">' +
+            '<div class="mission-meta">' +
+              '<div class="mission-kicker">' + (st.lastActiveItem ? 'ĐANG HỌC DỞ • RESUME' : 'NHIỆM VỤ TIẾP THEO') + '</div>' +
+              '<div class="mission-title">' + escapeHtml(resumeLabel) + '</div>' +
+            '</div>' +
+            '<div class="mission-actions">' +
+              '<a href="' + escapeHtml(resumeHref) + '" class="btn btn-primary">' + resumeActionText + '</a>' +
+              '<a href="#/lab/lab-00" class="btn btn-secondary">Lab 00: Packet Tracer</a>' +
+            '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="course-progress-card">' +
-          '<div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Tiến độ khóa học</div>' +
-          '<div style="font-size:28px;font-weight:800;color:var(--accent);margin:4px 0 2px;">' + stats.overallPercent + '%</div>' +
-          '<div style="font-size:12.8px;color:var(--text-secondary);margin-bottom:10px;">' + escapeHtml(stats.rankTitle) + ' • <strong>' + stats.xp + ' XP</strong></div>' +
-          '<div class="progress-track" style="margin-bottom:12px;"><div class="progress-fill green" style="width:' + stats.overallPercent + '%;"></div></div>' +
-          '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">' +
-            '<span>Bài đọc: ' + stats.lessonsDone + '/' + stats.totalLessons + '</span>' +
-            '<span>Lab PT: ' + stats.labsDone + '/' + stats.totalLabs + '</span>' +
-            '<span>Quiz: ' + stats.quizzesPassed + '/' + stats.totalLessons + '</span>' +
+
+        '<div class="noc-telemetry-panel">' +
+          '<div class="telemetry-top">' +
+            '<div>' +
+              '<div class="telemetry-kicker">PACKET PATH TELEMETRY</div>' +
+              '<div class="telemetry-rank">' + escapeHtml(stats.rankTitle) + '</div>' +
+            '</div>' +
+            '<span class="badge badge-teal"><span class="led-dot" aria-hidden="true"></span>' + (stats.streak || 0) + ' ngày streak</span>' +
+          '</div>' +
+
+          '<svg class="noc-live-svg" viewBox="0 0 420 124" role="img" aria-label="Sơ đồ 4 chặng lộ trình Network Engineer">' +
+            nocLinksSvg +
+            nocNodesSvg +
+          '</svg>' +
+
+          '<div class="telemetry-progress-row">' +
+            '<div class="telemetry-pct-big">' + stats.overallPercent + '%</div>' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:11.6px;margin-bottom:5px;">' +
+                '<span style="color:#94a3b8;">Tiến độ tổng lộ trình</span>' +
+                '<strong style="color:#38bdf8;font-variant-numeric:tabular-nums;">' + stats.xp + ' XP</strong>' +
+              '</div>' +
+              '<div class="progress-track telemetry-track"><div class="progress-fill green" style="width:' + stats.overallPercent + '%;"></div></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="progress-kpi-row">' +
+            '<div class="progress-kpi-tile"><div class="progress-kpi-val">' + stats.lessonsDone + '/' + stats.totalLessons + '</div><div class="progress-kpi-lbl">Bài đọc</div></div>' +
+            '<div class="progress-kpi-tile"><div class="progress-kpi-val">' + stats.labsDone + '/' + stats.totalLabs + '</div><div class="progress-kpi-lbl">Lab PT</div></div>' +
+            '<div class="progress-kpi-tile"><div class="progress-kpi-val">' + stats.ccnaDone + '/' + ccnaTotal + '</div><div class="progress-kpi-lbl">CCNA</div></div>' +
           '</div>' +
         '</div>' +
       '</section>' +
 
       guestPromptHtml +
 
-      '<div class="section-header" style="margin-top:8px;">' +
+      '<div class="section-header" style="margin-top:6px;">' +
         '<div>' +
-          '<h2 class="section-title">Đề cương Khóa học (4 Module • 16 Bài đọc + 13 Lab thực hành)</h2>' +
-          '<div style="font-size:13.2px;color:var(--text-muted);">Học xen kẽ lý thuyết và thực hành Cisco Packet Tracer theo đúng trình tự từ dễ đến khó</div>' +
+          '<div class="section-eyebrow">INTERACTIVE LAB STUDIO</div>' +
+          '<h2 class="section-title">Chứng chỉ CCNA 200-301 &amp; Công cụ Thực hành</h2>' +
         '</div>' +
-        '<button type="button" id="toggle-all-mods-btn" class="btn btn-secondary btn-sm">Mở tất cả Module</button>' +
       '</div>' +
 
-      modulesHtml +
+      '<div class="bento-workbench-grid">' +
+        '<a href="#/ccna" class="bento-card bento-featured">' +
+          '<div class="bento-card-top">' +
+            '<div class="bento-card-icon">' + ICONS.award + '</div>' +
+            '<span class="badge badge-blue">' + stats.ccnaDone + '/' + ccnaTotal + ' bài CCNA</span>' +
+          '</div>' +
+          '<div class="bento-eyebrow">CERTIFICATION STUDIO • 200-301</div>' +
+          '<h3>Chứng chỉ Cisco CCNA 200-301</h3>' +
+          '<p>13 video nối tiếp Day 1 → 61 (Jeremy\'s IT Lab) kèm tổng hợp lý thuyết, mẹo bẫy thi &amp; trắc nghiệm chấm điểm theo 6 Domain chuẩn Cisco.</p>' +
+          '<div class="domain-mini-meter" title="Phân bổ 6 Domain CCNA: 20% / 20% / 25% / 10% / 15% / 10%">' +
+            '<span style="flex:20;" class="seg-1"></span>' +
+            '<span style="flex:20;" class="seg-2"></span>' +
+            '<span style="flex:25;" class="seg-3"></span>' +
+            '<span style="flex:10;" class="seg-4"></span>' +
+            '<span style="flex:15;" class="seg-5"></span>' +
+            '<span style="flex:10;" class="seg-6"></span>' +
+          '</div>' +
+          '<div class="bento-card-meta"><span>Vào CCNA Cinema Studio</span><span>→</span></div>' +
+        '</a>' +
 
-      '<div class="section-header"><h2 class="section-title">Chứng chỉ CCNA &amp; Công cụ Thực hành</h2></div>' +
-      '<div class="grid-2">' +
-        '<a href="#/ccna" class="card card-compact" style="text-decoration:none;color:inherit;">' +
-          '<span class="badge badge-blue">Cisco CCNA 200-301</span>' +
-          '<h3 style="margin:8px 0 4px;font-size:16px;">Luyện thi CCNA qua 13 Video Jeremy\'s IT Lab (Day 1 → 61)</h3>' +
-          '<p style="margin:0;font-size:13.4px;color:var(--text-secondary);">Học nối tiếp 1 lộ trình thống nhất từ thiết bị, OSI, Static Route, Subnetting, VLAN, STP, OSPF tới Automation kèm lý thuyết &amp; bài tập.</p>' +
+        '<a href="#/tools/subnet" class="bento-card">' +
+          '<div class="bento-card-top">' +
+            '<div class="bento-card-icon teal">' + ICONS.sliders + '</div>' +
+            '<span class="badge badge-teal">32-bit Visual</span>' +
+          '</div>' +
+          '<div class="bento-eyebrow">IPV4 BITWISE ENGINE</div>' +
+          '<div class="bento-binary-preview" aria-hidden="true">' +
+            '<span class="net">11000000.10101000.00001010</span>.<span class="host">01001011</span> <span class="cidr">/24</span>' +
+          '</div>' +
+          '<h3>Máy tính Subnetting &amp; VLSM</h3>' +
+          '<p>Phân tích bit Net/Host trực quan, tính bước nhảy Magic Number và chia subnet VLSM tự động.</p>' +
+          '<div class="bento-card-meta"><span>Mở công cụ Subnet</span><span>→</span></div>' +
         '</a>' +
-        '<a href="#/tools/subnet" class="card card-compact" style="text-decoration:none;color:inherit;">' +
-          '<span class="badge">Tương tác trực quan</span>' +
-          '<h3 style="margin:8px 0 4px;font-size:16px;">Máy tính Subnetting 32-bit, VLSM &amp; Cisco IOS Lab</h3>' +
-          '<p style="margin:0;font-size:13.4px;color:var(--text-secondary);">Tự động tính bước nhảy IPv4, chia VLSM nhiều phòng ban và luyện gõ lệnh Cisco IOS ngay trên trình duyệt.</p>' +
+
+        '<a href="#/tools/ios-cli" class="bento-card">' +
+          '<div class="bento-card-top">' +
+            '<div class="bento-card-icon">' + ICONS.terminal + '</div>' +
+            '<span class="badge">' + (stats.iosDone || 0) + '/5 thử thách</span>' +
+          '</div>' +
+          '<div class="bento-eyebrow">VIRTUAL CATALYST &amp; ISR</div>' +
+          '<div class="bento-term-preview" aria-hidden="true">' +
+            '<span class="prompt">Switch(config-if)#</span> switchport mode trunk' +
+          '</div>' +
+          '<h3>Cisco IOS CLI Simulator</h3>' +
+          '<p>Thực hành gõ lệnh chuyển mode, tạo VLAN, Trunking và Router-on-a-Stick có chấm tự động.</p>' +
+          '<div class="bento-card-meta"><span>Mở Terminal IOS</span><span>→</span></div>' +
         '</a>' +
-      '</div>'
+      '</div>' +
+
+      '<section id="roadmap-matrix">' +
+        '<div class="section-header" style="margin-top:28px;">' +
+          '<div>' +
+            '<div class="section-eyebrow">CURRICULUM STACK // 4 MODULES • 29 UNITS</div>' +
+            '<h2 class="section-title">Lộ Trình Kỹ Sư Mạng &amp; Phòng Lab Packet Tracer</h2>' +
+          '</div>' +
+          '<button type="button" id="toggle-all-mods-btn" class="btn btn-secondary btn-sm">' + (viewState.showAllHomeModules ? 'Xem theo từng Module' : 'Xem cả 4 Module') + '</button>' +
+        '</div>' +
+        '<div class="phase-selector-grid">' + phaseCardsHtml + '</div>' +
+        circuitModulesHtml +
+      '</section>'
     );
 
     var openRegBtn = main.querySelector('#dash-open-register');
@@ -768,24 +937,38 @@
       openRegBtn.addEventListener('click', function () { openAuthModal('register'); });
     }
 
-    main.querySelectorAll('[data-hmod]').forEach(function (btn) {
+    main.querySelectorAll('[data-select-mod]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var keepY = window.scrollY;
-        var pid = btn.getAttribute('data-hmod');
-        viewState.expandedHomeModules[pid] = !viewState.expandedHomeModules[pid];
+        viewState.activeHomeModule = btn.getAttribute('data-select-mod');
+        viewState.showAllHomeModules = false;
         renderDashboard(main);
         window.scrollTo(0, keepY);
       });
     });
 
+    main.querySelectorAll('[data-jump-mod]').forEach(function (node) {
+      var triggerJump = function () {
+        viewState.activeHomeModule = node.getAttribute('data-jump-mod');
+        viewState.showAllHomeModules = false;
+        renderDashboard(main);
+        var matrix = document.getElementById('roadmap-matrix');
+        if (matrix) matrix.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      node.addEventListener('click', triggerJump);
+      node.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerJump();
+        }
+      });
+    });
+
     var toggleAllBtn = main.querySelector('#toggle-all-mods-btn');
     if (toggleAllBtn) {
-      var allOpen = COURSE_MODULES.every(function (m) { return viewState.expandedHomeModules[m.phaseId]; });
-      toggleAllBtn.textContent = allOpen ? 'Thu gọn bớt' : 'Mở tất cả Module';
       toggleAllBtn.addEventListener('click', function () {
         var keepY = window.scrollY;
-        var targetState = !allOpen;
-        COURSE_MODULES.forEach(function (m) { viewState.expandedHomeModules[m.phaseId] = targetState; });
+        viewState.showAllHomeModules = !viewState.showAllHomeModules;
         renderDashboard(main);
         window.scrollTo(0, keepY);
       });
@@ -1374,11 +1557,13 @@
         '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Lộ trình đầy đủ chuẩn 200-301</div>' +
       '</button>' +
       data.examMeta.domains.map(function (dom) {
+        var pctVal = parseInt(dom.weight, 10) || 15;
         return (
           '<button type="button" class="ccna-domain-card' + (viewState.ccnaDomainFilter === dom.id ? ' active' : '') + '" data-ccnadom="' + dom.id + '">' +
             '<div style="font-size:11.5px;font-weight:700;color:var(--accent);">Trọng số thi: ' + escapeHtml(dom.weight) + '</div>' +
             '<div style="font-weight:700;font-size:13.5px;margin-top:2px;">' + escapeHtml(dom.name) + '</div>' +
             '<div style="font-size:11.8px;color:var(--text-muted);margin-top:2px;">' + escapeHtml(dom.vi) + '</div>' +
+            '<div class="ccna-dom-meter" aria-hidden="true"><span style="width:' + Math.min(100, pctVal * 3) + '%;"></span></div>' +
           '</button>'
         );
       }).join('')
@@ -1485,28 +1670,38 @@
       '</div>' +
 
       '<div class="ccna-domain-grid">' + domainCardsHtml + '</div>' +
-      '<div class="ccna-lesson-strip">' + lessonPillsHtml + '</div>' +
 
-      '<article class="doc-container" style="max-width:920px;">' +
-        '<div class="doc-meta-top">' +
-          '<span class="badge badge-blue">' + escapeHtml(cur.dayLabel || ('Bài ' + cur.order)) + ' • ' + escapeHtml(cur.domainLabel) + '</span>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<a href="https://www.youtube.com/watch?v=' + escapeHtml(cur.youtubeId) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Mở trên YouTube ' + ICONS.ext + '</a>' +
-            '<button type="button" id="toggle-ccna-done-btn" class="btn btn-sm ' + (isCurDone ? 'btn-success' : 'btn-primary') + '">' +
-              (isCurDone ? '✓ Đã hoàn thành (+40 XP)' : 'Đánh dấu đã học (+40 XP)') +
-            '</button>' +
+      '<div class="ccna-studio-stage">' +
+        '<div class="ccna-studio-player card card-compact">' +
+          '<div class="doc-meta-top">' +
+            '<span class="badge badge-blue">' + escapeHtml(cur.dayLabel || ('Bài ' + cur.order)) + ' • ' + escapeHtml(cur.domainLabel) + '</span>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<a href="https://www.youtube.com/watch?v=' + escapeHtml(cur.youtubeId) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Mở trên YouTube ' + ICONS.ext + '</a>' +
+              '<button type="button" id="toggle-ccna-done-btn" class="btn btn-sm ' + (isCurDone ? 'btn-success' : 'btn-primary') + '">' +
+                (isCurDone ? '✓ Đã hoàn thành (+40 XP)' : 'Đánh dấu đã học (+40 XP)') +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+          '<h2 style="margin:6px 0 6px;font-size:21px;">' + escapeHtml(cur.dayLabel || ('Bài ' + cur.order)) + ': ' + escapeHtml(cur.title) + '</h2>' +
+          '<div style="font-size:13.4px;color:var(--text-muted);margin-bottom:8px;">Kênh YouTube: <strong>' + escapeHtml(cur.creator) + '</strong> — ' + escapeHtml(cur.videoTitle) + ' (' + escapeHtml(cur.durationHint) + ')</div>' +
+          '<p style="margin:0 0 14px;color:var(--text-secondary);font-size:14.4px;">' + escapeHtml(cur.summary) + '</p>' +
+          '<div class="yt-embed-wrap" style="margin:0;">' +
+            '<iframe src="https://www.youtube.com/embed/' + escapeHtml(cur.youtubeId) + '?rel=0" title="' + escapeHtml(cur.videoTitle) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>' +
           '</div>' +
         '</div>' +
 
-        '<h2 style="margin:4px 0 6px;font-size:21px;">' + escapeHtml(cur.dayLabel || ('Bài ' + cur.order)) + ': ' + escapeHtml(cur.title) + '</h2>' +
-        '<div style="font-size:13.4px;color:var(--text-muted);margin-bottom:6px;">Kênh YouTube: <strong>' + escapeHtml(cur.creator) + '</strong> — ' + escapeHtml(cur.videoTitle) + ' (' + escapeHtml(cur.durationHint) + ')</div>' +
-        '<p style="margin:0 0 10px;color:var(--text-secondary);font-size:14.6px;">' + escapeHtml(cur.summary) + '</p>' +
+        '<aside class="ccna-studio-playlist card card-compact">' +
+          '<div class="ccna-playlist-head">' +
+            '<span>DANH SÁCH BÀI GIẢNG</span>' +
+            '<span class="badge badge-teal">' + filtered.length + ' tập</span>' +
+          '</div>' +
+          '<div class="ccna-lesson-strip">' + lessonPillsHtml + '</div>' +
+        '</aside>' +
+      '</div>' +
 
-        '<div class="yt-embed-wrap">' +
-          '<iframe src="https://www.youtube.com/embed/' + escapeHtml(cur.youtubeId) + '?rel=0" title="' + escapeHtml(cur.videoTitle) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>' +
-        '</div>' +
+      '<article class="doc-container" style="max-width:960px;margin-top:20px;">' +
 
-        '<div class="section-header" style="margin-top:20px;"><h3 class="section-title">1. Tổng hợp Lý thuyết Trọng tâm CCNA</h3></div>' +
+        '<div class="section-header" style="margin-top:8px;"><h3 class="section-title">1. Tổng hợp Lý thuyết Trọng tâm CCNA</h3></div>' +
         theoryHtml +
         (cur.cliCommands && cur.cliCommands.length ? renderCLIBlock(cur.cliCommands, 'Câu lệnh Cisco IOS trọng tâm') : '') +
         (cur.examTips && cur.examTips.length ? (
@@ -1756,6 +1951,16 @@
 
     input.addEventListener('input', function () { buildResults(input.value); });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search-box-wrap')) dropdown.classList.remove('open'); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        input.focus();
+        input.select();
+      } else if (e.key === 'Escape' && document.activeElement === input) {
+        dropdown.classList.remove('open');
+        input.blur();
+      }
+    });
   }
 
   function setupModalsAndDrawer() {

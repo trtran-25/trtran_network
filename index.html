@@ -1,26 +1,26 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="light">
+<html lang="vi" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#060913">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="trtran NetEngineer">
-  <title>trtran NetEngineer — Học Network Engineer Từ Con Số 0</title>
+  <title>trtran NetEngineer — NOC Packet Engineering & CCNA Workbench</title>
   <meta name="description" content="Khóa học Network Engineer từ con số 0 chuẩn UC Berkeley CS168, Stanford CS144, MIT 6.033 & Kurose-Ross, hướng dẫn thực hành Cisco Packet Tracer và lộ trình luyện thi chứng chỉ CCNA 200-301.">
   <meta property="og:title" content="trtran NetEngineer">
   <meta property="og:description" content="Khóa học Network Engineer từ con số 0 chuẩn Đại học Mỹ, luyện thi CCNA 200-301 với video YouTube + lý thuyết + bài tập, 13 Lab Cisco Packet Tracer & Cisco IOS Simulator.">
   <meta property="og:url" content="https://trtran.pages.dev">
   <meta property="og:type" content="website">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230056d2'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='3.5'/%3E%3Cpath d='M16 32h32M32 15v34M21 21l22 22M43 21L21 43' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1120'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%2338bdf8' stroke-opacity='0.45' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpath d='M16 32h32M32 16v32M22 22l20 20M42 22L22 42' stroke='%2338bdf8' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%2310b981'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <!-- Global Coursera-Style Header -->
+  <!-- Floating NOC Command Dock Header -->
   <header class="topbar">
     <button id="menu-toggle" class="menu-toggle" aria-label="Đóng hoặc mở Mục lục khóa học (Ctrl+B)" title="Đóng/mở Mục lục khóa học (Ctrl+B — tối ưu chia đôi màn hình với Packet Tracer)">
       <span data-icon="panel"></span>
@@ -28,20 +28,21 @@
 
     <a href="#/dashboard" class="topbar-brand">
       <span class="brand-name-wrap">
-        <span class="brand-title">trtran NetEngineer</span>
+        <span class="brand-title">trtran <span class="brand-title-accent">NetEngineer</span></span>
       </span>
     </a>
 
     <nav id="top-nav" class="top-nav" aria-label="Điều hướng chính">
-      <a href="#/dashboard" class="top-nav-link" data-route="dashboard">Khóa học</a>
-      <a href="#/ccna" class="top-nav-link" data-route="ccna">Chứng chỉ CCNA</a>
-      <a href="#/tools/subnet" class="top-nav-link" data-route="tools">Công cụ &amp; CLI</a>
-      <a href="#/sources" class="top-nav-link" data-route="sources">Thư viện giáo trình</a>
+      <a href="#/dashboard" class="top-nav-link" data-route="dashboard"><span class="nav-idx">01</span>Khóa học</a>
+      <a href="#/ccna" class="top-nav-link" data-route="ccna"><span class="nav-idx">02</span>Chứng chỉ CCNA</a>
+      <a href="#/tools/subnet" class="top-nav-link" data-route="tools"><span class="nav-idx">03</span>Công cụ &amp; CLI</a>
+      <a href="#/sources" class="top-nav-link" data-route="sources"><span class="nav-idx">04</span>Thư viện giáo trình</a>
     </nav>
 
     <div class="search-box-wrap">
       <span class="search-icon" data-icon="search"></span>
-      <input id="global-search" class="search-input" type="search" placeholder="Tìm kiếm...">
+      <input id="global-search" class="search-input" type="search" placeholder="Tìm bài học, Lab, lệnh IOS..." aria-label="Tìm kiếm bài học, lab và lệnh Cisco IOS">
+      <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd>
       <div id="search-results" class="search-results-dropdown"></div>
     </div>
 
@@ -50,7 +51,7 @@
       <button id="theme-toggle" class="btn-icon" title="Đổi giao diện Sáng / Tối"></button>
       <button id="backup-open-btn" class="btn-icon" title="Xuất / Nhập file JSON tiến độ"></button>
       <button id="user-account-btn" class="user-chip" title="Đăng nhập / Tài khoản & Đồng bộ tiến trình">
-        <span id="user-avatar-circle" class="user-avatar-circle" style="background:#636e7e;">K</span>
+        <span id="user-avatar-circle" class="user-avatar-circle" style="background:#38bdf8;">K</span>
         <span class="user-chip-meta">
           <span id="user-chip-name" class="user-chip-name">Khách</span>
           <span class="user-chip-status"><span id="user-sync-dot" class="sync-dot"></span><span id="user-sync-label">Lưu tiến độ</span></span>
@@ -62,10 +63,10 @@
   <div class="app-shell">
     <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
-    <!-- Contextual Course Syllabus Sidebar (Coursera Master-Detail in Course Player & Mobile Drawer) -->
+    <!-- Contextual Course Syllabus Sidebar -->
     <aside id="sidebar" class="course-sidebar" aria-label="Mục lục khóa học">
       <div class="sidebar-header-block">
-        <div class="sidebar-course-kicker">Lộ trình 4 Module • 29 mục</div>
+        <div class="sidebar-course-kicker">NOC SYLLABUS • 4 MODULES / 29 MỤC</div>
         <div class="sidebar-course-name">trtran NetEngineer</div>
         <div class="sidebar-progress-track">
           <div id="sidebar-progress-fill" class="sidebar-progress-fill" style="width: 0%;"></div>
@@ -76,14 +77,14 @@
       <div id="course-syllabus-nav" class="course-syllabus-nav"></div>
 
       <div class="sidebar-footer">
-        <div class="sidebar-rank-label">Cấp bậc hiện tại</div>
+        <div class="sidebar-rank-label">Cấp bậc kỹ sư</div>
         <div id="sidebar-rank-title" class="sidebar-rank-title">Tân binh Cắm Cáp</div>
       </div>
     </aside>
 
     <div class="main-wrapper">
       <main id="app-main" class="main-content">
-        <div class="card">Đang tải khóa học...</div>
+        <div class="card">Đang khởi tạo NOC Workbench...</div>
       </main>
     </div>
   </div>
@@ -110,9 +111,13 @@
         Tiến trình đang được tách riêng theo tài khoản đang đăng nhập. Bạn có thể tải file <code>.json</code> về máy để sao lưu dự phòng hoặc khôi phục thủ công bất cứ lúc nào.
       </p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;">
-        <button id="export-json-btn" class="btn btn-primary">⬇ Tải xuống file .json</button>
+        <button id="export-json-btn" class="btn btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Tải xuống file .json
+        </button>
         <label class="btn btn-secondary" style="cursor:pointer;">
-          ⬆ Chọn file .json để nhập
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Chọn file .json để nhập
           <input id="import-json-file" type="file" accept=".json,application/json" style="display:none;">
         </label>
       </div>

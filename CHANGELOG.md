@@ -4,6 +4,16 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-09
+
+### Changed
+- **NOC Packet Engineering Workbench UI/UX Redesign (`index.html`, `css/styles.css`, `js/app.js`, `js/state.js`):**
+  - Chuyển sang giao diện mặc định **NOC Obsidian Dark** (`#060913` + ánh sáng `#38bdf8` / `#10b981`) đi kèm chế độ **Architectural RFC Blueprint Light** chuyển đổi mượt mà.
+  - Tinh gọn thanh điều hướng kính mờ nổi với chữ thương hiệu thuần **`trtran NetEngineer`** (bỏ icon logo) và đồng bộ toàn bộ giao diện bằng font **SF Pro Display** (giữ monospace riêng cho CLI/code).
+  - Nâng cấp Hero thành bảng điều phối **Mission Launchpad** + **Sơ đồ Packet-Path Telemetry 4 chặng tương tác** có hiệu ứng gói tin chuyển động theo module.
+  - Thiết kế lại **3-Tile Bento Lab Studio** (CCNA Domain Meter, IPv4 Bitwise Engine, Virtual IOS CLI preview) và **4-Phase Network Stack Matrix + Circuit Grid 2 cột**.
+  - Nâng cấp trang **Chứng chỉ CCNA (`#/ccna`)** thành **2-Column Cinema Studio** (video 16:9 bên trái + playlist cuộn bên phải) và bổ sung **RFC Bit-Ruler** cho Packet Header cùng header cửa sổ CLI.
+
 ## [1.4.0] - 2026-12-09
 
 ### Security & Changed
