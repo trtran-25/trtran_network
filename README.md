@@ -64,7 +64,7 @@
 │   ├── app.js                        # Router hash (#/...), Lesson/Lab player, CCNA Hub, Quiz & Auth modal
 │   ├── auth.js                       # Quản lý phiên đăng nhập, Supabase Auth & đồng bộ tiến trình
 │   ├── cloud-config.js               # Cấu hình kết nối Supabase (URL, Publishable Key, schema RLS)
-│   ├── state.js                      # Quản lý trạng thái tiến độ học, CCNA XP, rank & xuất/nhập JSON
+│   ├── state.js                      # Quản lý trạng thái tiến độ học, CCNA XP, streak & cấp bậc
 │   ├── data/
 │   │   ├── ccna-200-301.js           # Dữ liệu 13 bài CCNA nối tiếp (Jeremy's IT Lab) + video bổ trợ, lý thuyết, bài tập
 │   │   ├── phase1-foundations.js     # Nội dung Module 1

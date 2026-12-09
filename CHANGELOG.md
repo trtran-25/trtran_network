@@ -4,6 +4,12 @@ Mọi thay đổi đáng chú ý của dự án **trtran NetEngineer** đều đ
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-09
+
+### Changed
+- **Gỡ tính năng Xuất/Nhập JSON (`index.html`, `js/app.js`, `js/state.js`):** Loại bỏ nút `JSON` trên header và toàn bộ modal `#backup-modal` để giao diện thanh điều hướng gọn hơn (tiến độ đã tự động lưu cục bộ và đồng bộ Supabase theo tài khoản).
+- **Làm lại hiệu ứng Telemetry 1 hạt tuần tự (`js/app.js`, `css/styles.css`):** Thay 3 hạt chạy song song bằng **1 hạt gói tin duy nhất** di chuyển lần lượt từ `HOST / PHY` → `SW-CORE` → `RTR-EDGE` → `SEC-WAN`, làm sáng vòng đèn hiệu từng chặng khi đi qua.
+
 ## [1.5.1] - 2026-12-09
 
 ### Security & Changed

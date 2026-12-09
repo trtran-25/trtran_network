@@ -49,7 +49,6 @@
     <div class="topbar-actions">
       <span id="topbar-xp" class="pill-stat hide-sm">0 XP</span>
       <button id="theme-toggle" class="btn-icon" title="Đổi giao diện Sáng / Tối"></button>
-      <button id="backup-open-btn" class="btn-icon" title="Xuất / Nhập file JSON tiến độ"></button>
       <button id="user-account-btn" class="user-chip" title="Đăng nhập / Tài khoản & Đồng bộ tiến trình">
         <span id="user-avatar-circle" class="user-avatar-circle" style="background:#38bdf8;">K</span>
         <span class="user-chip-meta">
@@ -97,38 +96,6 @@
         <button id="auth-close-btn" class="btn btn-secondary btn-sm">Đóng</button>
       </div>
       <div id="auth-modal-body"></div>
-    </div>
-  </div>
-
-  <!-- Modal Sao lưu JSON File -->
-  <div id="backup-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h3 style="margin:0;">Xuất / Nhập File Tiến độ (.json)</h3>
-        <button id="backup-close-btn" class="btn btn-secondary btn-sm">Đóng</button>
-      </div>
-      <p style="font-size:13.8px;color:var(--text-secondary);">
-        Tiến trình đang được tách riêng theo tài khoản đang đăng nhập. Bạn có thể tải file <code>.json</code> về máy để sao lưu dự phòng hoặc khôi phục thủ công bất cứ lúc nào.
-      </p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;">
-        <button id="export-json-btn" class="btn btn-primary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Tải xuống file .json
-        </button>
-        <label class="btn btn-secondary" style="cursor:pointer;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          Chọn file .json để nhập
-          <input id="import-json-file" type="file" accept=".json,application/json" style="display:none;">
-        </label>
-      </div>
-      <div style="margin-top:12px;">
-        <label class="form-label">Hoặc dán trực tiếp nội dung JSON:</label>
-        <textarea id="import-json-text" class="notes-textarea" placeholder='{"completedLessons": ...}'></textarea>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap;">
-          <button id="import-json-text-btn" class="btn btn-secondary btn-sm">Khôi phục từ văn bản</button>
-          <button id="reset-all-btn" class="btn btn-danger-outline btn-sm">Xóa sạch tiến độ tài khoản này</button>
-        </div>
-      </div>
     </div>
   </div>
 

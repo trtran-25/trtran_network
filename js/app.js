@@ -41,7 +41,6 @@
     search: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     sun: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
     moon: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-    save: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
     ext: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
     book: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     lab: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
@@ -459,10 +458,6 @@
     if (themeMeta) {
       themeMeta.setAttribute('content', st.theme === 'dark' ? '#060913' : '#eef2f8');
     }
-    var backupBtn = document.getElementById('backup-open-btn');
-    if (backupBtn) {
-      backupBtn.innerHTML = ICONS.save + ' <span class="hide-sm">JSON</span>';
-    }
 
     var avatar = document.getElementById('user-avatar-circle');
     var nameEl = document.getElementById('user-chip-name');
@@ -711,13 +706,15 @@
       var x1 = nodeXs[i] + 22;
       var x2 = nodeXs[i + 1] - 22;
       var isLit = moduleData[i] && moduleData[i].doneCount > 0;
-      return (
-        '<line class="noc-link' + (isLit ? ' lit' : '') + '" x1="' + x1 + '" y1="54" x2="' + x2 + '" y2="54" />' +
-        '<circle class="noc-packet-pulse' + (i === 1 ? ' delay-1' : (i === 2 ? ' delay-2' : '')) + '" r="3.4" cy="54">' +
-          '<animate attributeName="cx" from="' + x1 + '" to="' + x2 + '" dur="' + (2.1 + i * 0.25) + 's" repeatCount="indefinite" />' +
-        '</circle>'
-      );
+      return '<line class="noc-link' + (isLit ? ' lit' : '') + '" x1="' + x1 + '" y1="54" x2="' + x2 + '" y2="54" />';
     }).join('');
+
+    var nocSinglePacketSvg = (
+      '<g class="noc-single-packet" aria-hidden="true">' +
+        '<circle class="noc-packet-aura" cx="0" cy="54" r="7.5" />' +
+        '<circle class="noc-packet-pulse" cx="0" cy="54" r="3.6" />' +
+      '</g>'
+    );
 
     var nocNodesSvg = moduleData.map(function (md, idx) {
       var x = nodeXs[idx];
@@ -725,9 +722,10 @@
       var isComplete = md.doneCount === md.items.length && md.items.length > 0;
       var statusCls = isComplete ? ' is-done' : (isSel ? ' is-active' : '');
       return (
-        '<g class="noc-node' + statusCls + '" data-jump-mod="' + md.mod.phaseId + '" role="button" tabindex="0" aria-label="Xem Module ' + (idx + 1) + ': ' + escapeHtml(md.phase.title) + '">' +
+        '<g class="noc-node hop-' + idx + statusCls + '" data-jump-mod="' + md.mod.phaseId + '" role="button" tabindex="0" aria-label="Xem Module ' + (idx + 1) + ': ' + escapeHtml(md.phase.title) + '">' +
           '<circle class="noc-node-halo" cx="' + x + '" cy="54" r="26" />' +
           '<circle class="noc-node-ring" cx="' + x + '" cy="54" r="20" />' +
+          '<circle class="noc-node-beacon" cx="' + x + '" cy="54" r="20" />' +
           '<text x="' + x + '" y="58" text-anchor="middle" class="noc-node-code">' + escapeHtml(md.meta.osi) + '</text>' +
           '<text x="' + x + '" y="94" text-anchor="middle" class="noc-node-name">' + escapeHtml(md.meta.short) + '</text>' +
           '<text x="' + x + '" y="110" text-anchor="middle" class="noc-node-stat">' + md.doneCount + '/' + md.items.length + ' (' + md.pct + '%)</text>' +
@@ -839,6 +837,7 @@
 
           '<svg class="noc-live-svg" viewBox="0 0 420 124" role="img" aria-label="Sơ đồ 4 chặng lộ trình Network Engineer">' +
             nocLinksSvg +
+            nocSinglePacketSvg +
             nocNodesSvg +
           '</svg>' +
 
@@ -2009,60 +2008,6 @@
     var authClose = document.getElementById('auth-close-btn');
     if (authClose) authClose.addEventListener('click', function () { authModal.classList.remove('open'); });
     if (authModal) authModal.addEventListener('click', function (e) { if (e.target === authModal) authModal.classList.remove('open'); });
-
-    var modal = document.getElementById('backup-modal');
-    var openBtn = document.getElementById('backup-open-btn');
-    var closeBtn = document.getElementById('backup-close-btn');
-    if (openBtn) openBtn.addEventListener('click', function () { modal.classList.add('open'); });
-    if (closeBtn) closeBtn.addEventListener('click', function () { modal.classList.remove('open'); });
-    if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('open'); });
-
-    var expBtn = document.getElementById('export-json-btn');
-    if (expBtn) expBtn.addEventListener('click', function () { State.exportJSON(); showToast('Đã tải xuống file JSON!'); });
-
-    var fileIn = document.getElementById('import-json-file');
-    if (fileIn) {
-      fileIn.addEventListener('change', function (e) {
-        var file = e.target.files && e.target.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function () {
-          try {
-            State.importJSON(String(reader.result || ''));
-            modal.classList.remove('open');
-            showToast('Khôi phục tiến độ từ file thành công!');
-            route();
-          } catch (err) { showToast('Lỗi: File JSON không đúng định dạng!'); }
-        };
-        reader.readAsText(file);
-      });
-    }
-
-    var textBtn = document.getElementById('import-json-text-btn');
-    if (textBtn) {
-      textBtn.addEventListener('click', function () {
-        var txt = (document.getElementById('import-json-text').value || '').trim();
-        if (!txt) return;
-        try {
-          State.importJSON(txt);
-          modal.classList.remove('open');
-          showToast('Đã khôi phục tiến độ!');
-          route();
-        } catch (err) { showToast('Lỗi: Văn bản JSON không hợp lệ!'); }
-      });
-    }
-
-    var resetBtn = document.getElementById('reset-all-btn');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', function () {
-        if (window.confirm('Bạn có chắc muốn xóa toàn bộ tiến độ của tài khoản hiện tại để bắt đầu lại từ 0?')) {
-          State.resetAll();
-          modal.classList.remove('open');
-          showToast('Đã đặt lại tiến độ tài khoản hiện tại.');
-          route();
-        }
-      });
-    }
   }
 
   function getCurrentRouteKey() {

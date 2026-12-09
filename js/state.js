@@ -385,37 +385,6 @@
         subnetCount: subnetCount,
         streak: this.getStreak()
       };
-    },
-
-    exportJSON: function () {
-      var dataStr = JSON.stringify(state, null, 2);
-      var blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'trtran-netengineer-progress-' + activeUserId + '-' + todayStr() + '.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    },
-
-    importJSON: function (jsonText) {
-      var parsed = JSON.parse(jsonText);
-      if (!parsed || typeof parsed !== 'object') {
-        throw new Error('File JSON không hợp lệ.');
-      }
-      state = mergeDeep(cloneDefault(), parsed);
-      document.documentElement.setAttribute('data-theme', state.theme || 'light');
-      this.save();
-      return state;
-    },
-
-    resetAll: function () {
-      state = cloneDefault();
-      document.documentElement.setAttribute('data-theme', state.theme);
-      this.save();
-      return state;
     }
   };
 

@@ -1309,13 +1309,69 @@ body.in-course-player .menu-toggle {
   stroke-opacity: 0.65;
 }
 
-.noc-packet-pulse {
-  fill: #38bdf8;
-  filter: drop-shadow(0 0 5px #38bdf8);
+.noc-single-packet {
+  transform: translateX(48px);
+  animation: nocSinglePacketFlow 4.8s linear infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
-.noc-packet-pulse.delay-1 { fill: #34d399; filter: drop-shadow(0 0 5px #34d399); }
-.noc-packet-pulse.delay-2 { fill: #fbbf24; filter: drop-shadow(0 0 5px #fbbf24); }
+.noc-packet-aura {
+  fill: rgba(56, 189, 248, 0.24);
+}
+
+.noc-packet-pulse {
+  fill: #7dd3fc;
+  filter: drop-shadow(0 0 6px #38bdf8);
+}
+
+@keyframes nocSinglePacketFlow {
+  0%, 7% { transform: translateX(48px); opacity: 1; }
+  29%, 36% { transform: translateX(156px); opacity: 1; }
+  58%, 65% { transform: translateX(264px); opacity: 1; }
+  87%, 95% { transform: translateX(372px); opacity: 1; }
+  96% { transform: translateX(372px); opacity: 0; }
+  97% { transform: translateX(48px); opacity: 0; }
+  100% { transform: translateX(48px); opacity: 1; }
+}
+
+.noc-node-beacon {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 2.4;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75));
+}
+
+.noc-node.hop-0 .noc-node-beacon { animation: nocHop0 4.8s ease-out infinite; }
+.noc-node.hop-1 .noc-node-beacon { animation: nocHop1 4.8s ease-out infinite; }
+.noc-node.hop-2 .noc-node-beacon { animation: nocHop2 4.8s ease-out infinite; }
+.noc-node.hop-3 .noc-node-beacon { stroke: #34d399; filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.8)); animation: nocHop3 4.8s ease-out infinite; }
+
+@keyframes nocHop0 {
+  0%, 8% { opacity: 0.95; }
+  16%, 98% { opacity: 0; }
+  100% { opacity: 0.95; }
+}
+
+@keyframes nocHop1 {
+  0%, 27% { opacity: 0; }
+  30%, 37% { opacity: 0.95; }
+  45%, 100% { opacity: 0; }
+}
+
+@keyframes nocHop2 {
+  0%, 56% { opacity: 0; }
+  59%, 66% { opacity: 0.95; }
+  74%, 100% { opacity: 0; }
+}
+
+@keyframes nocHop3 {
+  0%, 85% { opacity: 0; }
+  88%, 95% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
 
 .noc-node { cursor: pointer; }
 .noc-node-halo { fill: transparent; transition: fill 0.18s ease; }
